@@ -6,11 +6,11 @@ import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 
-global.fetch = vi.fn().mockResolvedValue({
+globalThis.fetch = vi.fn().mockResolvedValue({
   ok: false,
   status: 401,
   json: async () => ({ detail: 'Unauthorized' }),
-}) as any;
+}) as unknown as typeof fetch;
 
 function wrap(ui: React.ReactElement, initialEntries = ['/']) {
   return render(
