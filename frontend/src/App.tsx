@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoadingState } from './components/ui';
+import { UpgradeModuleScreen } from './components/UpgradeScreen';
 
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -14,6 +15,8 @@ import DashboardLayout from './layouts/DashboardLayout';
 
 import OverviewPage from './pages/dashboard/OverviewPage';
 import MyPharmacyPage from './pages/dashboard/MyPharmacyPage';
+import StockManagementPage from './pages/dashboard/StockManagementPage';
+import SupportPage from './pages/dashboard/SupportPage';
 import WebsiteManagementPage from './pages/dashboard/WebsiteManagementPage';
 import InventoryPage from './pages/dashboard/InventoryPage';
 import MedicineCataloguePage from './pages/dashboard/MedicineCataloguePage';
@@ -36,13 +39,20 @@ function RequireAuth({ children, adminOnly = false }: { children: React.ReactNod
   return <>{children}</>;
 }
 
+function RequireEntitlement({ feature, children }: { feature: string; children: React.ReactNode }) {
+  const { user } = useAuth();
+  if (user?.role_name === 'super_admin') return <>{children}</>;
+  const allowed = !!user?.entitlements?.features?.[feature];
+  if (!allowed) return <UpgradeModuleScreen feature={feature} />;
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Toaster position="top-right" richColors closeButton />
         <Routes>
-          {/* Public routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -50,7 +60,6 @@ export default function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/p/:slug" element={<PublicPharmacyPage />} />
 
-          {/* Pharmacy Owner / Staff Dashboard (All 15 sections) */}
           <Route
             path="/dashboard"
             element={
@@ -59,24 +68,28 @@ export default function App() {
               </RequireAuth>
             }
           >
+            {/* Core One-Time Basic + Pro Modules */}
             <Route index element={<OverviewPage />} />
             <Route path="pharmacy" element={<MyPharmacyPage />} />
-            <Route path="website" element={<WebsiteManagementPage />} />
-            <Route path="inventory" element={<InventoryPage />} />
-            <Route path="catalogue" element={<MedicineCataloguePage />} />
-            <Route path="batches" element={<BatchManagementPage />} />
-            <Route path="pos" element={<PosBillingPage />} />
-            <Route path="sales" element={<SalesPage />} />
-            <Route path="purchases" element={<PurchasesPage />} />
-            <Route path="suppliers" element={<SuppliersPage />} />
-            <Route path="customers" element={<CustomersPage />} />
-            <Route path="reports" element={<ReportsPage />} />
-            <Route path="staff" element={<StaffManagementPage />} />
+            <Route path="stock" element={<StockManagementPage />} />
             <Route path="subscription" element={<SubscriptionPage />} />
+            <Route path="support" element={<SupportPage />} />
             <Route path="settings" element={<SettingsPage />} />
+
+            {/* Subscription-Gated ERP Modules */}
+            <Route path="website" element={<RequireEntitlement feature="website_management"><WebsiteManagementPage /></RequireEntitlement>} />
+            <Route path="inventory" element={<RequireEntitlement feature="inventory_erp"><InventoryPage /></RequireEntitlement>} />
+            <Route path="catalogue" element={<RequireEntitlement feature="inventory_erp"><MedicineCataloguePage /></RequireEntitlement>} />
+            <Route path="batches" element={<RequireEntitlement feature="inventory_erp"><BatchManagementPage /></RequireEntitlement>} />
+            <Route path="pos" element={<RequireEntitlement feature="pos_billing"><PosBillingPage /></RequireEntitlement>} />
+            <Route path="sales" element={<RequireEntitlement feature="sales"><SalesPage /></RequireEntitlement>} />
+            <Route path="purchases" element={<RequireEntitlement feature="purchases"><PurchasesPage /></RequireEntitlement>} />
+            <Route path="suppliers" element={<RequireEntitlement feature="suppliers"><SuppliersPage /></RequireEntitlement>} />
+            <Route path="customers" element={<RequireEntitlement feature="customers"><CustomersPage /></RequireEntitlement>} />
+            <Route path="reports" element={<RequireEntitlement feature="reports"><ReportsPage /></RequireEntitlement>} />
+            <Route path="staff" element={<RequireEntitlement feature="staff_management"><StaffManagementPage /></RequireEntitlement>} />
           </Route>
 
-          {/* Platform Super Admin Portal */}
           <Route
             path="/admin"
             element={

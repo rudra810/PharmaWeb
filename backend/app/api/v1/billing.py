@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.core.entitlements import require_entitlement
 from app.core.security import utcnow
 from app.models import (
     Company,
@@ -26,7 +27,11 @@ from app.schemas.common import SaleCancelIn, SaleCreateIn, SaleReturnIn
 from app.services.audit import log_audit
 from app.services.pdf_invoice import generate_invoice_pdf
 
-router = APIRouter(prefix="/billing", tags=["GST Billing & POS"])
+router = APIRouter(
+    prefix="/billing",
+    tags=["GST Billing & POS"],
+    dependencies=[Depends(require_entitlement("pos_billing"))],
+)
 
 
 def _q2(val: Decimal) -> Decimal:

@@ -2,22 +2,27 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
-  Boxes,
-  Clock,
+  CheckCircle2,
+  ClipboardCheck,
+  CreditCard,
+  Download,
   ExternalLink,
-  Globe,
-  PackageX,
+  LifeBuoy,
+  Package,
   ReceiptIndianRupee,
-  ShieldCheck,
-  TrendingUp,
+  ShieldAlert,
 } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { apiRequest } from '../../lib/api';
-import { formatDate, formatDateTime, formatINR } from '../../lib/format';
+import { toast } from 'sonner';
+import { apiRequest, downloadFile } from '../../lib/api';
+import { formatDate, formatINR } from '../../lib/format';
+import { useAuth } from '../../context/AuthContext';
 import { Badge, Button, Card, LoadingState, PageHeader } from '../../components/ui';
 
 export default function OverviewPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,7 +34,7 @@ export default function OverviewPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <LoadingState message="Loading pharmacy dashboard..." />;
+  if (loading) return <LoadingState message="Loading dashboard..." />;
   if (error || !data) {
     return (
       <Card className="p-8 text-center">
@@ -38,22 +43,175 @@ export default function OverviewPage() {
     );
   }
 
+  const isPro = (data.entitlements?.tier || user?.entitlements?.tier) === 'pro';
   const k = data.kpis;
-  const kpiCards = [
-    { label: 'Total Products', value: k.total_products, icon: Boxes, color: 'text-brand-600 bg-brand-50' },
-    { label: 'Available Stock Units', value: k.available_stock_units, icon: TrendingUp, color: 'text-emerald-600 bg-emerald-50' },
-    { label: 'Low Stock Alerts', value: k.low_stock_count, icon: AlertTriangle, color: 'text-amber-600 bg-amber-50' },
-    { label: 'Near Expiry (90d)', value: k.near_expiry_count, icon: Clock, color: 'text-orange-600 bg-orange-50' },
-    { label: 'Expired Batches', value: k.expired_batch_count, icon: PackageX, color: 'text-rose-600 bg-rose-50' },
-    { label: "Today's Sales", value: formatINR(k.today_sales), icon: ReceiptIndianRupee, color: 'text-brand-700 bg-brand-100' },
-    { label: 'Monthly Sales', value: formatINR(k.monthly_sales), icon: TrendingUp, color: 'text-emerald-700 bg-emerald-100' },
-  ];
+  const c = data.compliance;
+  const sub = data.subscription;
+  const expiredLicences = c.expired_licences || [];
+  const expiringLicences = c.expiring_licences || [];
 
+  // Minimal One-Time Basic Package Dashboard (no unnecessary KPI cards or decorative widgets)
+  if (!isPro) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Dashboard"
+          subtitle="Manage your pharmacy compliance records, medicine stock, and package status."
+          actions={
+            <Link to={`/p/${data.website.slug}`} target="_blank">
+              <Button variant="outline" size="sm">
+                View Public Page <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          }
+        />
+
+        {/* Actionable alerts only when real issues exist */}
+        {(expiredLicences.length > 0 || expiringLicences.length > 0 || k.expired_batch_count > 0 || k.low_stock_count > 0) && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-2 text-sm">
+            <div className="flex items-center gap-2 font-semibold text-amber-900">
+              <AlertTriangle className="h-4 w-4 shrink-0" /> Attention Required
+            </div>
+            <ul className="space-y-1 text-xs text-amber-900/90 pl-6 list-disc">
+              {expiredLicences.map((l: any) => (
+                <li key={l.id}>
+                  Drug licence <strong>{l.licence_number}</strong> expired on {formatDate(l.valid_until)}.{' '}
+                  <Link to="/dashboard/pharmacy" className="underline font-semibold">Update now</Link>
+                </li>
+              ))}
+              {expiringLicences.map((l: any) => (
+                <li key={l.id}>
+                  Drug licence <strong>{l.licence_number}</strong> expires in {l.days_left} days ({formatDate(l.valid_until)}).{' '}
+                  <Link to="/dashboard/pharmacy" className="underline font-semibold">Review</Link>
+                </li>
+              ))}
+              {k.expired_batch_count > 0 && (
+                <li>
+                  {k.expired_batch_count} expired stock batch(es) need attention.{' '}
+                  <Link to="/dashboard/stock" className="underline font-semibold">Open Stock Management</Link>
+                </li>
+              )}
+              {k.low_stock_count > 0 && (
+                <li>
+                  {k.low_stock_count} stock item(s) are at or below minimum quantity.{' '}
+                  <Link to="/dashboard/stock" className="underline font-semibold">Update Stock</Link>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+
+        {/* Core Status List (Clean, Minimal) */}
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card className="p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                {c.information_complete ? (
+                  <CheckCircle2 className="h-5 w-5 text-brand-600" />
+                ) : (
+                  <ShieldAlert className="h-5 w-5 text-amber-600" />
+                )}
+                <h2 className="text-sm font-semibold text-slate-900">Pharmacy Details &amp; Licences</h2>
+              </div>
+              <Badge status={c.overall_status}>{c.score_percent}%</Badge>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {c.information_missing_count > 0
+                ? `${c.information_missing_count} required compliance field(s) still missing.`
+                : c.documents_pending_verification
+                ? 'Documents uploaded and pending admin verification.'
+                : 'Pharmacy details and disclosures are up to date.'}
+            </p>
+            <Link to="/dashboard/pharmacy" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+              Open Pharmacy Details <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Card>
+
+          <Card className="p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Package className="h-5 w-5 text-brand-600" />
+                <h2 className="text-sm font-semibold text-slate-900">Medicine Stock</h2>
+              </div>
+              <span className="text-xs font-semibold text-slate-700 tabular-nums">{k.available_stock_units} units</span>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {k.total_products} medicine(s) tracked • {k.near_expiry_count} near expiry (90d) • {k.expired_batch_count} expired.
+            </p>
+            <Link to="/dashboard/stock" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+              Update Stock <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Card>
+
+          <Card className="p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <CreditCard className="h-5 w-5 text-brand-600" />
+                <h2 className="text-sm font-semibold text-slate-900">Package &amp; Payment Status</h2>
+              </div>
+              <Badge status={sub.status}>{sub.status.replace(/_/g, ' ')}</Badge>
+            </div>
+            <p className="text-xs text-slate-600">
+              One-Time Package ({formatINR(sub.price_inr)}). Static website ZIP &amp; QR code included.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link to="/dashboard/subscription" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+                Subscription &amp; Payments <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <button
+                onClick={() =>
+                  downloadFile('/website/export-zip', `${data.website.slug}-static-website.zip`).catch((e) =>
+                    toast.error(e.message)
+                  )
+                }
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-brand-700"
+              >
+                <Download className="h-3.5 w-3.5" /> Download Website ZIP
+              </button>
+            </div>
+          </Card>
+
+          <Card className="p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <LifeBuoy className="h-5 w-5 text-brand-600" />
+                <h2 className="text-sm font-semibold text-slate-900">Need Help?</h2>
+              </div>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Submit questions about compliance disclosures, payment verification, or upgrading to GST billing &amp; ERP.
+            </p>
+            <Link to="/dashboard/support" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
+              Open Support <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Card>
+        </div>
+
+        {/* Clean Optional Upgrade Callout */}
+        <Card className="p-5 bg-white border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-brand-700 uppercase tracking-wider">Optional Upgrade</p>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Upgrade to PharmaWeb Subscription ({formatINR(data.entitlements?.upgrade_price_inr ?? 499)}/month)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Add GST billing / POS, sales &amp; returns, purchase orders, supplier &amp; customer records, reports, staff accounts, and managed website sync.
+            </p>
+          </div>
+          <Link to="/dashboard/subscription" className="shrink-0">
+            <Button variant="outline" size="sm">View Plans</Button>
+          </Link>
+        </Card>
+      </div>
+    );
+  }
+
+  // Full ERP Overview for Monthly Subscription (Pro) Users
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pharmacy Overview"
-        subtitle="Live snapshot of stock, sales, expiry alerts, compliance, and your public website."
+        title="Dashboard"
+        subtitle="Snapshot of stock, sales, expiry alerts, compliance, and your pharmacy website."
         actions={
           <>
             <Link to={`/p/${data.website.slug}`} target="_blank">
@@ -70,41 +228,40 @@ export default function OverviewPage() {
         }
       />
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3.5">
-        {kpiCards.map((c) => (
-          <Card key={c.label} className="p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <div className={`h-8 w-8 rounded-xl flex items-center justify-center ${c.color}`}>
-                <c.icon className="h-4 w-4" />
-              </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: "Today's Sales", value: formatINR(k.today_sales), icon: ReceiptIndianRupee },
+          { label: 'Monthly Sales', value: formatINR(k.monthly_sales), icon: ReceiptIndianRupee },
+          { label: 'Stock Units', value: `${k.available_stock_units} (${k.total_products} SKUs)`, icon: Package },
+          { label: 'Expiry / Low Stock', value: `${k.near_expiry_count} exp • ${k.low_stock_count} low`, icon: ClipboardCheck },
+        ].map((item) => (
+          <Card key={item.label} className="p-4">
+            <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
+              <span>{item.label}</span>
+              <item.icon className="h-4 w-4 text-brand-600" />
             </div>
-            <div>
-              <p className="text-[11px] font-medium text-slate-500">{c.label}</p>
-              <p className="text-lg font-bold text-brand-950 tabular-nums mt-0.5">{c.value}</p>
-            </div>
+            <p className="text-lg font-bold text-slate-900 tabular-nums mt-1.5">{item.value}</p>
           </Card>
         ))}
       </div>
 
-      {/* Charts + Status Panel */}
       <div className="grid lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-base font-bold text-brand-950">7-Day Sales Trend</h2>
+              <h2 className="text-sm font-bold text-slate-900">7-Day Sales Trend</h2>
               <p className="text-xs text-slate-500">Completed GST invoices excluding cancelled bills</p>
             </div>
             <Link to="/dashboard/reports" className="text-xs font-semibold text-brand-700 hover:underline">
               Full Reports →
             </Link>
           </div>
-          <div className="h-64 w-full">
+          <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.sales_trend}>
                 <defs>
                   <linearGradient id="pwSalesGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#059669" stopOpacity={0.28} />
+                    <stop offset="5%" stopColor="#059669" stopOpacity={0.22} />
                     <stop offset="95%" stopColor="#059669" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
@@ -112,83 +269,49 @@ export default function OverviewPage() {
                 <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#64748B' }} />
                 <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
                 <Tooltip formatter={(v: any) => formatINR(v)} />
-                <Area type="monotone" dataKey="sales" stroke="#059669" strokeWidth={2.5} fill="url(#pwSalesGrad)" />
+                <Area type="monotone" dataKey="sales" stroke="#059669" strokeWidth={2} fill="url(#pwSalesGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
         <div className="space-y-4">
-          <Card className="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Globe className="h-4 w-4 text-brand-600" />
-                <h3 className="text-sm font-bold text-brand-950">Website Status</h3>
-              </div>
-              <Badge status={data.website.is_published ? 'active' : 'pending'}>
-                {data.website.is_published ? 'Published' : 'Draft'}
-              </Badge>
-            </div>
-            <p className="text-xs text-slate-600">URL: <code className="font-semibold text-brand-800">/p/{data.website.slug}</code></p>
-            <p className="text-xs text-slate-500 mt-1">
-              Last Stock Update: {formatDateTime(data.website.last_stock_published_at)}
-            </p>
-            <Link to="/dashboard/website" className="block mt-3">
-              <Button variant="outline" size="sm" className="w-full">Manage Website &amp; QR</Button>
-            </Link>
-          </Card>
-
-          <Card className="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-brand-600" />
-                <h3 className="text-sm font-bold text-brand-950">Disclosure Checklist</h3>
-              </div>
-              <Badge status={data.compliance.overall_status}>
-                {data.compliance.score_percent}% Ready
-              </Badge>
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-brand-600 rounded-full transition-all"
-                style={{ width: `${data.compliance.score_percent}%` }}
-              />
-            </div>
-            <p className="text-xs text-slate-500 mt-2">
-              {data.compliance.stock_update_overdue
-                ? 'Stock availability update is overdue — publish now.'
-                : 'Disclosure status looks healthy.'}
-            </p>
-            <Link to="/dashboard/pharmacy" className="block mt-3">
-              <Button variant="outline" size="sm" className="w-full">Review Disclosures</Button>
-            </Link>
-          </Card>
-
-          <Card className="p-5 bg-brand-950 text-white border-brand-900">
+          <Card className="p-5 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-300">Subscription</span>
-              <Badge status={data.subscription.status}>{data.subscription.status.replace('_', ' ')}</Badge>
+              <h3 className="text-sm font-semibold text-slate-900">Compliance Readiness</h3>
+              <Badge status={c.overall_status}>{c.score_percent}%</Badge>
             </div>
-            <p className="text-base font-bold mt-2">
-              {data.subscription.product_type === 'one_time_website'
-                ? 'One-Time Website (₹3,000)'
-                : `Monthly SaaS (₹${data.subscription.price_inr}/mo)`}
+            <p className="text-xs text-slate-500">
+              {c.expired_licences?.length > 0
+                ? `${c.expired_licences.length} drug licence(s) expired.`
+                : c.expiring_licences?.length > 0
+                ? `${c.expiring_licences.length} drug licence(s) expiring soon.`
+                : 'No urgent licence expiry alerts.'}
             </p>
-            <p className="text-xs text-brand-200 mt-1">
-              Staff limit: {data.subscription.staff_limit} • Premises: {data.subscription.branch_limit}
+            <Link to="/dashboard/pharmacy" className="text-xs font-semibold text-brand-700 hover:underline inline-block">
+              Open Pharmacy Details →
+            </Link>
+          </Card>
+
+          <Card className="p-5 space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-slate-900">Subscription Status</h3>
+              <Badge status={sub.status}>{sub.status.replace(/_/g, ' ')}</Badge>
+            </div>
+            <p className="text-xs text-slate-500">
+              Monthly Plan ({formatINR(sub.price_inr)}/mo) • {sub.staff_limit} staff • {sub.branch_limit} premises
             </p>
-            <Link to="/dashboard/subscription" className="inline-block mt-3 text-xs font-semibold text-brand-300 hover:underline">
-              Billing &amp; Renewal →
+            <Link to="/dashboard/subscription" className="text-xs font-semibold text-brand-700 hover:underline inline-block">
+              Manage Subscription →
             </Link>
           </Card>
         </div>
       </div>
 
-      {/* Recent Activity */}
       <div className="grid lg:grid-cols-2 gap-6">
         <Card className="overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-brand-950">Recent Invoices</h3>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-900">Recent Invoices</h3>
             <Link to="/dashboard/sales" className="text-xs font-semibold text-brand-700 hover:underline">View All</Link>
           </div>
           <div className="overflow-x-auto">
@@ -206,7 +329,7 @@ export default function OverviewPage() {
                   <tr><td colSpan={4} className="px-5 py-8 text-center text-slate-400 text-xs">No invoices created yet.</td></tr>
                 ) : (
                   data.recent_invoices.map((inv: any) => (
-                    <tr key={inv.id} className="hover:bg-slate-50/70">
+                    <tr key={inv.id}>
                       <td className="px-5 py-3 font-medium text-brand-900">{inv.invoice_number}</td>
                       <td className="px-5 py-3 text-slate-600">{inv.customer_name}</td>
                       <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatINR(inv.grand_total)}</td>
@@ -220,8 +343,8 @@ export default function OverviewPage() {
         </Card>
 
         <Card className="overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-brand-950">Recent Purchases</h3>
+          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-900">Recent Purchases</h3>
             <Link to="/dashboard/purchases" className="text-xs font-semibold text-brand-700 hover:underline">View All</Link>
           </div>
           <div className="overflow-x-auto">
@@ -239,7 +362,7 @@ export default function OverviewPage() {
                   <tr><td colSpan={4} className="px-5 py-8 text-center text-slate-400 text-xs">No purchases recorded yet.</td></tr>
                 ) : (
                   data.recent_purchases.map((p: any) => (
-                    <tr key={p.id} className="hover:bg-slate-50/70">
+                    <tr key={p.id}>
                       <td className="px-5 py-3 font-medium text-slate-900">{p.supplier_name}</td>
                       <td className="px-5 py-3 text-slate-500">{formatDate(p.purchase_date)}</td>
                       <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatINR(p.total_amount)}</td>

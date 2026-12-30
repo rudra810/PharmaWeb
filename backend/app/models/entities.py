@@ -134,6 +134,9 @@ class PharmacyBranch(Base, TimestampMixin):
     latitude: Mapped[str] = mapped_column(String(32), default="")
     longitude: Mapped[str] = mapped_column(String(32), default="")
     gstin: Mapped[str] = mapped_column(String(20), default="")
+    pan_number: Mapped[str] = mapped_column(String(20), default="")
+    business_type: Mapped[str] = mapped_column(String(60), default="proprietorship")
+    licence_classification: Mapped[str] = mapped_column(String(40), default="retail")
     invoice_prefix: Mapped[str] = mapped_column(String(20), default="INV")
     next_invoice_seq: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     is_primary: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -293,6 +296,8 @@ class MedicineBatch(Base, TimestampMixin):
     available_qty: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     min_stock_threshold: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
     rack_location: Mapped[str] = mapped_column(String(60), default="")
+    supplier_name: Mapped[str] = mapped_column(String(180), default="")
+    supplier_contact: Mapped[str] = mapped_column(String(120), default="")
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     medicine: Mapped["Medicine"] = relationship(back_populates="batches")

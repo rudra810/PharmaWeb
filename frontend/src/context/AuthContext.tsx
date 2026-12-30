@@ -33,6 +33,16 @@ export interface AuthUser {
     branch_limit: number;
     expires_at: string | null;
   } | null;
+  entitlements?: {
+    tier: 'basic' | 'pro';
+    product_type: string;
+    status: string;
+    is_expired: boolean;
+    expires_at: string | null;
+    upgrade_price_inr: number;
+    one_time_price_inr: number;
+    features: Record<string, boolean>;
+  };
 }
 
 interface AuthContextValue {

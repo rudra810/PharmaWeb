@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.core.entitlements import get_company_entitlements, require_entitlement
 from app.core.security import hash_password, utcnow
 from app.core.storage import LocalStorageProvider, get_storage
 from app.models import (
@@ -208,7 +209,12 @@ def dashboard_overview(
             "overall_status": compliance["overall_status"],
             "score_percent": compliance["score_percent"],
             "stock_update_overdue": compliance["stock_update_overdue"],
+            "information_missing_count": compliance["information_missing_count"],
+            "documents_pending_verification": compliance["documents_pending_verification"],
+            "expiring_licences": compliance["expiring_licences"],
+            "expired_licences": compliance["expired_licences"],
         },
+        "entitlements": get_company_entitlements(db, ctx.company_id),
     }
 
 
@@ -252,6 +258,9 @@ def get_profile(
             "latitude": branch.latitude,
             "longitude": branch.longitude,
             "gstin": branch.gstin,
+            "pan_number": branch.pan_number,
+            "business_type": branch.business_type,
+            "licence_classification": branch.licence_classification,
             "invoice_prefix": branch.invoice_prefix,
             "stock_update_reminder_days": branch.stock_update_reminder_days,
         },
@@ -619,7 +628,7 @@ def get_compliance(
 
 
 # --- Staff Management ---
-@router.get("/staff")
+@router.get("/staff", dependencies=[Depends(require_entitlement("staff_management"))])
 def list_staff(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -657,7 +666,7 @@ def list_staff(
     }
 
 
-@router.post("/staff", status_code=status.HTTP_201_CREATED)
+@router.post("/staff", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_entitlement("staff_management"))])
 def create_staff(
     payload: StaffCreateIn,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
@@ -719,7 +728,7 @@ def create_staff(
     return {"id": member.id, "email": member.email, "role_name": member.role_name}
 
 
-@router.put("/staff/{user_id}")
+@router.put("/staff/{user_id}", dependencies=[Depends(require_entitlement("staff_management"))])
 def update_staff(
     user_id: str,
     payload: StaffUpdateIn,

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.core.entitlements import require_entitlement
 from app.core.security import utcnow
 from app.models import (
     Company,
@@ -225,7 +226,7 @@ def get_website_config(
     }
 
 
-@router.put("/website")
+@router.put("/website", dependencies=[Depends(require_entitlement("website_management"))])
 def update_website_config(
     payload: WebsiteUpdateIn,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
@@ -262,7 +263,7 @@ def update_website_config(
     return get_website_config(ctx, db)
 
 
-@router.post("/website/publish-stock")
+@router.post("/website/publish-stock", dependencies=[Depends(require_entitlement("website_management"))])
 def publish_stock_snapshot(
     notes: str = "Manual stock availability update",
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),

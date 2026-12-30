@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.core.entitlements import get_company_entitlements
 from app.models import (
     Payment,
     PaymentStatus,
@@ -83,6 +84,7 @@ def get_subscription_overview(
             "payee_name": settings.MANUAL_UPI_PAYEE_NAME,
             "instructions": "Pay via UPI and submit the UTR reference number below for verification.",
         },
+        "entitlements": get_company_entitlements(db, ctx.company_id),
         "payments": [
             {
                 "id": p.id,

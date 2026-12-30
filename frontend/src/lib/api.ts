@@ -16,9 +16,13 @@ export function clearTokens(): void {
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  code?: string;
+  data?: any;
+  constructor(message: string, status: number, code?: string, data?: any) {
     super(message);
     this.status = status;
+    this.code = code;
+    this.data = data;
   }
 }
 
@@ -65,10 +69,17 @@ export async function apiRequest<T = any>(
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: `Request failed (${res.status})` }));
-    const msg = Array.isArray(err.detail)
-      ? err.detail.map((d: any) => d.msg).join(', ')
-      : err.detail || `Request failed (${res.status})`;
-    throw new ApiError(msg, res.status);
+    let msg = `Request failed (${res.status})`;
+    let code: string | undefined;
+    if (Array.isArray(err.detail)) {
+      msg = err.detail.map((d: any) => d.msg).join(', ');
+    } else if (err.detail && typeof err.detail === 'object') {
+      msg = err.detail.message || msg;
+      code = err.detail.code;
+    } else if (typeof err.detail === 'string') {
+      msg = err.detail;
+    }
+    throw new ApiError(msg, res.status, code, err.detail);
   }
 
   if (res.status === 204) return undefined as T;

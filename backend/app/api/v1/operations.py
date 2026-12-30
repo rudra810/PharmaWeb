@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.core.entitlements import require_entitlement
 from app.models import (
     Customer,
     InventoryTransaction,
@@ -29,7 +30,7 @@ def _q2(val: Decimal) -> Decimal:
 
 
 # --- Suppliers ---
-@router.get("/suppliers")
+@router.get("/suppliers", dependencies=[Depends(require_entitlement("suppliers"))])
 def list_suppliers(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -56,7 +57,7 @@ def list_suppliers(
     ]
 
 
-@router.post("/suppliers", status_code=status.HTTP_201_CREATED)
+@router.post("/suppliers", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_entitlement("suppliers"))])
 def create_supplier(
     payload: SupplierIn,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
@@ -70,7 +71,7 @@ def create_supplier(
     return {"id": s.id, "name": s.name}
 
 
-@router.put("/suppliers/{supplier_id}")
+@router.put("/suppliers/{supplier_id}", dependencies=[Depends(require_entitlement("suppliers"))])
 def update_supplier(
     supplier_id: str,
     payload: SupplierIn,
@@ -86,7 +87,7 @@ def update_supplier(
     return {"id": s.id, "name": s.name}
 
 
-@router.delete("/suppliers/{supplier_id}")
+@router.delete("/suppliers/{supplier_id}", dependencies=[Depends(require_entitlement("suppliers"))])
 def delete_supplier(
     supplier_id: str,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
@@ -101,7 +102,7 @@ def delete_supplier(
 
 
 # --- Customers ---
-@router.get("/customers")
+@router.get("/customers", dependencies=[Depends(require_entitlement("customers"))])
 def list_customers(
     search: str = Query(default=""),
     ctx: TenantContext = Depends(require_tenant_user),
@@ -127,7 +128,7 @@ def list_customers(
     ]
 
 
-@router.post("/customers", status_code=status.HTTP_201_CREATED)
+@router.post("/customers", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_entitlement("customers"))])
 def create_customer(
     payload: CustomerIn,
     ctx: TenantContext = Depends(require_tenant_user),
@@ -141,7 +142,7 @@ def create_customer(
     return {"id": c.id, "name": c.name}
 
 
-@router.put("/customers/{customer_id}")
+@router.put("/customers/{customer_id}", dependencies=[Depends(require_entitlement("customers"))])
 def update_customer(
     customer_id: str,
     payload: CustomerIn,
@@ -157,7 +158,7 @@ def update_customer(
     return {"id": c.id, "name": c.name}
 
 
-@router.delete("/customers/{customer_id}")
+@router.delete("/customers/{customer_id}", dependencies=[Depends(require_entitlement("customers"))])
 def delete_customer(
     customer_id: str,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
@@ -172,7 +173,7 @@ def delete_customer(
 
 
 # --- Purchases ---
-@router.get("/purchases")
+@router.get("/purchases", dependencies=[Depends(require_entitlement("purchases"))])
 def list_purchases(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -214,7 +215,7 @@ def list_purchases(
     ]
 
 
-@router.post("/purchases", status_code=status.HTTP_201_CREATED)
+@router.post("/purchases", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_entitlement("purchases"))])
 def create_purchase(
     payload: PurchaseIn,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
@@ -331,7 +332,7 @@ def create_purchase(
 
 
 # --- Reports ---
-@router.get("/reports/summary")
+@router.get("/reports/summary", dependencies=[Depends(require_entitlement("reports"))])
 def reports_summary(
     days: int = Query(default=30, ge=1, le=365),
     ctx: TenantContext = Depends(require_tenant_user),

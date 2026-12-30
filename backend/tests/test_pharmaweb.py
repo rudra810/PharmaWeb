@@ -131,7 +131,7 @@ def test_gst_calculations():
 def test_end_to_end_pharmacy_workflow_and_tenant_isolation(test_env: TestClient):
     # Register two separate pharmacies
     token_a, user_a = _register_pharmacy(test_env, "Alpha Care Pharmacy", "alpha@test.example.com")
-    token_b, user_b = _register_pharmacy(test_env, "Beta Health Chemist", "beta@test.example.com", "one_time_website")
+    token_b, user_b = _register_pharmacy(test_env, "Beta Health Chemist", "beta@test.example.com", "monthly_subscription")
 
     # Wrong password rejected
     bad_login = test_env.post("/api/v1/auth/login", json={"email": "alpha@test.example.com", "password": "wrong"})
@@ -374,3 +374,133 @@ def test_staff_limit_and_subscription_payment_flow(test_env: TestClient):
     sub = test_env.get("/api/v1/subscriptions/current", headers=_auth(token_a)).json()["subscription"]
     assert sub["status"] == "active"
     assert sub["expires_at"] is not None
+
+
+def test_one_time_basic_entitlements_stock_and_upgrade(test_env: TestClient):
+    token_basic, user_basic = _register_pharmacy(
+        test_env, "Basic Care Pharmacy", "basic@example.com", "one_time_website"
+    )
+    assert user_basic["entitlements"]["tier"] == "basic"
+    assert user_basic["entitlements"]["features"]["stock_management"] is True
+    assert user_basic["entitlements"]["features"]["pos_billing"] is False
+    assert user_basic["entitlements"]["features"]["inventory_erp"] is False
+
+    # Basic user CAN update structured compliance details (PAN, business type, retail/wholesale)
+    prof = test_env.put(
+        "/api/v1/pharmacy/profile",
+        headers=_auth(token_basic),
+        json={
+            "pan_number": "ABCDE1234F",
+            "business_type": "partnership",
+            "licence_classification": "wholesale",
+            "address_line1": "22 Station Road",
+            "city": "Kanpur",
+            "pincode": "208001",
+        },
+    )
+    assert prof.status_code == 200
+    assert prof.json()["branch"]["pan_number"] == "ABCDE1234F"
+    assert prof.json()["branch"]["licence_classification"] == "wholesale"
+
+    # Basic user gets expiring licence notification
+    soon = (date.today() + timedelta(days=20)).isoformat()
+    lic = test_env.post(
+        "/api/v1/pharmacy/licences",
+        headers=_auth(token_basic),
+        json={
+            "licence_type": "Wholesale Drug Licence (Form 20B/21B)",
+            "licence_number": "WS-EXP-2026",
+            "holder_name": "Basic Holder",
+            "valid_until": soon,
+        },
+    )
+    assert lic.status_code == 201
+    comp = test_env.get("/api/v1/pharmacy/compliance", headers=_auth(token_basic)).json()
+    assert len(comp["expiring_licences"]) == 1
+
+    # Basic user CAN manage simple stock (add, update, history)
+    created = test_env.post(
+        "/api/v1/stock",
+        headers=_auth(token_basic),
+        json={
+            "medicine_name": "Amoxyclav 625",
+            "generic_name": "Amoxycillin + Clavulanic Acid",
+            "composition": "Amoxycillin 500mg + Clavulanic Acid 125mg",
+            "manufacturer": "Cipla",
+            "batch_number": "AMX-01",
+            "expiry_date": (date.today() + timedelta(days=180)).isoformat(),
+            "quantity": 12,
+            "min_stock_threshold": 15,
+            "mrp": 210,
+            "purchase_price": 140,
+            "supplier_name": "Kisan Pharma Distributors",
+            "supplier_contact": "9999988888",
+        },
+    )
+    assert created.status_code == 201, created.text
+    stock_id = created.json()["id"]
+    assert created.json()["low_stock"] is True
+    assert created.json()["supplier_name"] == "Kisan Pharma Distributors"
+
+    updated = test_env.put(
+        f"/api/v1/stock/{stock_id}",
+        headers=_auth(token_basic),
+        json={"quantity": 40, "reason": "Restocked"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["quantity"] == 40
+
+    hist = test_env.get(f"/api/v1/stock/history?batch_id={stock_id}", headers=_auth(token_basic)).json()
+    assert len(hist) == 2
+
+    # Basic user CAN export their purchased one-time static website ZIP & QR
+    assert test_env.get("/api/v1/website/export-zip", headers=_auth(token_basic)).status_code == 200
+    assert test_env.get("/api/v1/website/qr.png", headers=_auth(token_basic)).status_code == 200
+
+    # Basic user MUST be blocked server-side (403 UPGRADE_REQUIRED) from all Pro ERP endpoints
+    for method, url in [
+        ("GET", "/api/v1/billing/sales"),
+        ("GET", "/api/v1/billing/pos/search"),
+        ("GET", "/api/v1/inventory/medicines"),
+        ("GET", "/api/v1/purchases"),
+        ("GET", "/api/v1/suppliers"),
+        ("GET", "/api/v1/customers"),
+        ("GET", "/api/v1/reports/summary"),
+        ("GET", "/api/v1/pharmacy/staff"),
+    ]:
+        r = test_env.request(method, url, headers=_auth(token_basic))
+        assert r.status_code == 403, f"Expected 403 on {url}, got {r.status_code}"
+        assert r.json()["detail"]["code"] == "UPGRADE_REQUIRED"
+
+    assert test_env.put("/api/v1/website", headers=_auth(token_basic), json={"theme": "clean_minimal"}).status_code == 403
+
+    # Tenant isolation on /stock: another pharmacy cannot edit Basic's stock entry
+    token_other, _ = _register_pharmacy(test_env, "Other Basic Store", "otherbasic@example.com", "one_time_website")
+    assert test_env.get("/api/v1/stock", headers=_auth(token_other)).json()["items"] == []
+    assert test_env.put(f"/api/v1/stock/{stock_id}", headers=_auth(token_other), json={"quantity": 1}).status_code == 404
+
+    # Upgrade via manual UPI payment verification -> unlocks Pro ERP!
+    pay = test_env.post(
+        "/api/v1/subscriptions/payments",
+        headers=_auth(token_basic),
+        json={"product_type": "monthly_subscription", "reference_id": "UPGRADEUTR999"},
+    )
+    assert pay.status_code == 201
+    sa_token = test_env.post(
+        "/api/v1/auth/login",
+        json={"email": "superadmin@test.example.com", "password": "SuperAdminTest@123"},
+    ).json()["access_token"]
+    assert (
+        test_env.patch(
+            f"/api/v1/admin/payments/{pay.json()['id']}",
+            headers=_auth(sa_token),
+            json={"status": "verified", "extend_days": 30},
+        ).status_code
+        == 200
+    )
+
+    me_after = test_env.get("/api/v1/auth/me", headers=_auth(token_basic)).json()
+    assert me_after["entitlements"]["tier"] == "pro"
+    assert test_env.get("/api/v1/billing/sales", headers=_auth(token_basic)).status_code == 200
+    assert test_env.get("/api/v1/reports/summary", headers=_auth(token_basic)).status_code == 200
+    assert test_env.get("/api/v1/inventory/medicines", headers=_auth(token_basic)).status_code == 200

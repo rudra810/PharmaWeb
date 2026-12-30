@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.deps import get_current_user
+from app.core.entitlements import get_company_entitlements
 from app.core.rate_limit import rate_limit
 from app.core.security import (
     create_access_token,
@@ -84,6 +85,7 @@ def _serialize_user(db: Session, user: User) -> dict:
         }
         if sub
         else None,
+        "entitlements": get_company_entitlements(db, user.company_id),
     }
 
 

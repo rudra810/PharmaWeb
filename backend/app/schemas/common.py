@@ -50,6 +50,9 @@ class BranchUpdate(BaseModel):
     latitude: str | None = None
     longitude: str | None = None
     gstin: str | None = None
+    pan_number: str | None = Field(default=None, max_length=20)
+    business_type: str | None = Field(default=None, max_length=60)
+    licence_classification: str | None = Field(default=None, max_length=40)
     invoice_prefix: str | None = Field(default=None, max_length=20)
     stock_update_reminder_days: int | None = Field(default=None, ge=1, le=90)
 
@@ -117,6 +120,39 @@ class BatchIn(BaseModel):
     available_qty: int = Field(..., ge=0)
     min_stock_threshold: int = Field(default=10, ge=0)
     rack_location: str = Field(default="", max_length=60)
+    supplier_name: str = Field(default="", max_length=180)
+    supplier_contact: str = Field(default="", max_length=120)
+
+
+class SimpleStockCreateIn(BaseModel):
+    medicine_name: str = Field(..., min_length=1, max_length=180)
+    generic_name: str = Field(default="", max_length=180)
+    composition: str = Field(default="", max_length=260)
+    manufacturer: str = Field(default="", max_length=160)
+    batch_number: str = Field(..., min_length=1, max_length=80)
+    expiry_date: date
+    quantity: int = Field(..., ge=0)
+    mrp: Decimal = Field(default=Decimal("0.00"), ge=0)
+    purchase_price: Decimal = Field(default=Decimal("0.00"), ge=0)
+    min_stock_threshold: int = Field(default=10, ge=0)
+    supplier_name: str = Field(default="", max_length=180)
+    supplier_contact: str = Field(default="", max_length=120)
+
+
+class SimpleStockUpdateIn(BaseModel):
+    medicine_name: str | None = Field(default=None, min_length=1, max_length=180)
+    generic_name: str | None = Field(default=None, max_length=180)
+    composition: str | None = Field(default=None, max_length=260)
+    manufacturer: str | None = Field(default=None, max_length=160)
+    batch_number: str | None = Field(default=None, min_length=1, max_length=80)
+    expiry_date: date | None = None
+    quantity: int | None = Field(default=None, ge=0)
+    mrp: Decimal | None = Field(default=None, ge=0)
+    purchase_price: Decimal | None = Field(default=None, ge=0)
+    min_stock_threshold: int | None = Field(default=None, ge=0)
+    supplier_name: str | None = Field(default=None, max_length=180)
+    supplier_contact: str | None = Field(default=None, max_length=120)
+    reason: str = Field(default="Stock updated", max_length=255)
 
 
 class BatchAdjustIn(BaseModel):

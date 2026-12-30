@@ -5,6 +5,7 @@ import { AuthProvider } from '../context/AuthContext';
 import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
+import { UpgradeModuleScreen } from '../components/UpgradeScreen';
 
 globalThis.fetch = vi.fn().mockResolvedValue({
   ok: false,
@@ -41,5 +42,12 @@ describe('PharmaWeb Frontend', () => {
     expect(screen.getByText('Register Your Pharmacy')).toBeInTheDocument();
     expect(screen.getByText('₹3,000 one-time')).toBeInTheDocument();
     expect(screen.getByText('₹499 / month')).toBeInTheDocument();
+  });
+
+  it('renders upgrade screen for locked ERP module', () => {
+    wrap(<UpgradeModuleScreen feature="pos_billing" />);
+    expect(screen.getByText('GST Billing / POS')).toBeInTheDocument();
+    expect(screen.getByText('Upgrade to Unlock')).toBeInTheDocument();
+    expect(screen.getByText('₹499')).toBeInTheDocument();
   });
 });

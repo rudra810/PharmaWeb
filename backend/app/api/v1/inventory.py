@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.core.entitlements import require_entitlement
 from app.models import (
     InventoryTransaction,
     Medicine,
@@ -20,7 +21,11 @@ from app.models import (
 from app.schemas.common import BatchAdjustIn, BatchIn, MedicineIn
 from app.services.audit import log_audit
 
-router = APIRouter(prefix="/inventory", tags=["Inventory & Batches"])
+router = APIRouter(
+    prefix="/inventory",
+    tags=["Inventory & Batches"],
+    dependencies=[Depends(require_entitlement("inventory_erp"))],
+)
 
 
 def _serialize_medicine(m: Medicine, branch_id: str) -> dict:
