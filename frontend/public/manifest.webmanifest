@@ -1,0 +1,17 @@
+{
+  "name": "PharmaWeb",
+  "short_name": "PharmaWeb",
+  "description": "Modern pharmacy disclosure websites, batch-wise inventory, and GST billing.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/branding/pwa-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
