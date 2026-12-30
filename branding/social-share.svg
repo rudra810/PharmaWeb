@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none" role="img" aria-label="PharmaWeb Social Share Card">
+  <defs>
+    <linearGradient id="og-bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="55%" stop-color="#065F46"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <radialGradient id="og-orb" cx="85%" cy="30%" r="45%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#064E3B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="og-icon" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#og-bg)"/>
+  <rect width="1200" height="630" fill="url(#og-orb)"/>
+  <!-- Subtle geometric grid -->
+  <g stroke="#6EE7B7" stroke-opacity="0.08" stroke-width="1">
+    <path d="M0 126H1200M0 252H1200M0 378H1200M0 504H1200"/>
+    <path d="M200 0V630M400 0V630M600 0V630M800 0V630M1000 0V630"/>
+  </g>
+  <!-- Left brand block -->
+  <g transform="translate(88, 128) scale(1.35)">
+    <rect x="0" y="0" width="64" height="64" rx="17" fill="url(#og-icon)"/>
+    <path d="M11 39C14.5 48.2 24.4 53.8 35 51.9C45.6 50 53.2 40.4 52.4 29.5" stroke="#ECFDF5" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.72"/>
+    <rect x="26" y="13" width="12" height="38" rx="4.6" fill="#FFFFFF"/>
+    <rect x="13" y="26" width="38" height="12" rx="4.6" fill="#FFFFFF"/>
+    <path d="M17.5 32C21.8 24.6 27.8 23.6 32 32C36.2 40.4 42.2 39.4 46.5 32" stroke="#064E3B" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="32" cy="32" r="3.4" fill="#064E3B"/>
+    <circle cx="32" cy="32" r="1.4" fill="#6EE7B7"/>
+    <circle cx="52.4" cy="29.4" r="2.8" fill="#ECFDF5"/>
+  </g>
+  <text x="196" y="182" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="44" font-weight="800" letter-spacing="-1" fill="#FFFFFF">Pharma<tspan fill="#6EE7B7">Web</tspan></text>
+  <text x="198" y="210" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="14" font-weight="600" letter-spacing="3" fill="#A7F3D0">MODERN PHARMACY SAAS PLATFORM</text>
+
+  <text x="88" y="308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2" fill="#FFFFFF">Your Pharmacy, Online</text>
+  <text x="88" y="368" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2" fill="#A7F3D0">Billing &amp; Inventory Ready.</text>
+
+  <text x="88" y="426" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="400" fill="#D1FAE5">Public disclosure websites, QR codes, batch-wise FEFO inventory,</text>
+  <text x="88" y="458" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="400" fill="#D1FAE5">and GST billing built for independent Indian medical stores.</text>
+
+  <!-- Feature pills -->
+  <g transform="translate(88, 502)">
+    <rect x="0" y="0" width="248" height="46" rx="23" fill="#FFFFFF" fill-opacity="0.14" stroke="#6EE7B7" stroke-opacity="0.4"/>
+    <text x="124" y="29" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#FFFFFF">₹3,000 One-Time Website</text>
+    <rect x="266" y="0" width="268" height="46" rx="23" fill="#10B981" fill-opacity="0.28" stroke="#A7F3D0" stroke-opacity="0.55"/>
+    <text x="400" y="29" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="600" fill="#FFFFFF">₹499/mo Full Pharmacy SaaS</text>
+  </g>
+
+  <!-- Right preview card mock -->
+  <g transform="translate(808, 130)">
+    <rect x="0" y="0" width="316" height="390" rx="24" fill="#FFFFFF" fill-opacity="0.96"/>
+    <rect x="24" y="26" width="120" height="14" rx="7" fill="#064E3B"/>
+    <rect x="24" y="50" width="180" height="10" rx="5" fill="#94A3B8" fill-opacity="0.45"/>
+    <rect x="24" y="84" width="126" height="82" rx="14" fill="#ECFDF5"/>
+    <text x="38" y="114" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#047857">TODAY SALES</text>
+    <text x="38" y="146" font-family="Inter, sans-serif" font-size="24" font-weight="800" fill="#064E3B">₹24,850</text>
+    <rect x="166" y="84" width="126" height="82" rx="14" fill="#F1F5F9"/>
+    <text x="180" y="114" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#475569">STOCK SKUS</text>
+    <text x="180" y="146" font-family="Inter, sans-serif" font-size="24" font-weight="800" fill="#0F172A">1,240</text>
+    <rect x="24" y="186" width="268" height="102" rx="14" fill="#F8FAFC" stroke="#E2E8F0"/>
+    <path d="M44 260L90 238L136 248L182 216L228 228L272 200" stroke="#059669" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="272" cy="200" r="6" fill="#059669"/>
+    <rect x="24" y="308" width="268" height="56" rx="14" fill="#064E3B"/>
+    <text x="158" y="342" text-anchor="middle" font-family="Inter, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">QR Public Catalogue Live</text>
+  </g>
+</svg>

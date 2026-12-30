@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/.venv/
+backend/venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Builds
+dist/
+frontend/dist/
+build/
+*.egg-info/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+*.pem
+*.key
+*.crt
+secrets/
+
+# Local databases & uploads
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+backend/uploads/
+uploads/
+storage/
+*.zip
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Coverage & Test artifacts
+coverage/
+htmlcov/
+.coverage
+test-results/
+playwright-report/

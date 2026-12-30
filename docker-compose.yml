@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pharmaweb-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pharmaweb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pharmaweb_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-pharmaweb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pharmaweb} -d ${POSTGRES_DB:-pharmaweb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pharmaweb-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-true}
+      SECRET_KEY: ${SECRET_KEY:-local-dev-change-this-secret-key-before-production-use}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pharmaweb}:${POSTGRES_PASSWORD:-pharmaweb_local_dev}@db:5432/${POSTGRES_DB:-pharmaweb}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      STORAGE_BACKEND: local
+      LOCAL_UPLOAD_DIR: /app/uploads
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_uploads:/app/uploads
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+    container_name: pharmaweb-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:
+  backend_uploads:
