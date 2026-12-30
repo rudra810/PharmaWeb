@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Clock, MapPin, Phone, Mail, Search, ShieldCheck, UserCheck, QrCode } from 'lucide-react';
 import { formatDate, formatDateTime } from '../lib/format';
 import { LoadingState } from '../components/ui';
+import { SeoHead, buildBreadcrumbSchema } from '../components/SeoHead';
 
 const THEME_CLASSES: Record<string, { bg: string; hero: string; accentText: string; softBox: string; card: string }> = {
   emerald_clinical: {
@@ -94,6 +95,20 @@ export default function PublicPharmacyPage() {
 
   return (
     <div className={`min-h-screen ${theme.bg} text-slate-900`}>
+      <SeoHead
+        title={data.seo_title || `${data.pharmacy_name} | Pharmacy Details`}
+        description={
+          data.seo_description ||
+          `View licensed premises details, drug licence information, registered pharmacist details, and medicine availability for ${data.pharmacy_name}.`
+        }
+        path={`/p/${data.slug}`}
+        schemas={[
+          buildBreadcrumbSchema([
+            { name: 'PharmaWeb', path: '/' },
+            { name: data.pharmacy_name, path: `/p/${data.slug}` },
+          ]),
+        ]}
+      />
       {/* Hero */}
       <header className={`${theme.hero} py-12 sm:py-16`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">

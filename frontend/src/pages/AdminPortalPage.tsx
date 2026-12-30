@@ -6,6 +6,7 @@ import { apiRequest, downloadFile } from '../lib/api';
 import { formatDateTime, formatINR } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { SeoHead } from '../components/SeoHead';
 import { Badge, Button, Card, LoadingState, PageHeader } from '../components/ui';
 
 type TabId = 'overview' | 'tenants' | 'licences' | 'payments' | 'tickets' | 'audit';
@@ -77,6 +78,7 @@ export default function AdminPortalPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
+      <SeoHead title="Admin Portal | PharmaWeb" description="Private PharmaWeb admin portal." path="/admin" noindex />
       <header className="h-16 bg-brand-950 text-white px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <BrandLogo dark className="h-8 w-auto" />

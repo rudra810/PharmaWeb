@@ -1,9 +1,15 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
+import { SeoHead } from '../components/SeoHead';
 
 export function PrivacyPolicyPage() {
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
+      <SeoHead
+        title="Privacy Policy | PharmaWeb"
+        description="How PharmaWeb protects private pharmacy records, drug licence documents, and customer data through tenant isolation."
+        path="/privacy"
+      />
       <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 space-y-5">
         <Link to="/" className="inline-block mb-2"><BrandLogo className="h-8 w-auto" /></Link>
         <h1 className="text-3xl font-bold text-brand-950">Privacy Policy</h1>
@@ -25,6 +31,11 @@ export function PrivacyPolicyPage() {
 export function TermsPage() {
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
+      <SeoHead
+        title="Terms of Service | PharmaWeb"
+        description="PharmaWeb terms covering the ₹3,000 One-Time Package, ₹499/month subscription, and regulatory responsibility."
+        path="/terms"
+      />
       <div className="max-w-3xl mx-auto bg-white border border-slate-200 rounded-2xl p-8 space-y-5">
         <Link to="/" className="inline-block mb-2"><BrandLogo className="h-8 w-auto" /></Link>
         <h1 className="text-3xl font-bold text-brand-950">Terms of Service</h1>

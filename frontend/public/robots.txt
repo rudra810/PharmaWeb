@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Allow: /p/
+Allow: /blog/
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /api/
+
+Sitemap: https://pharmaweb.in/sitemap.xml

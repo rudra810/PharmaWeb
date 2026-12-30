@@ -14,6 +14,16 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
+import {
+  SeoHead,
+  buildOrganizationSchema,
+  buildSoftwareAppSchema,
+  buildWebSiteSchema,
+  getWhatsAppUrl,
+} from '../components/SeoHead';
+import { MarketingFooter, MarketingHeader } from '../components/MarketingChrome';
+import { SolutionComparisonTable } from './SolutionLandingPage';
+import { MessageCircle } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { Button } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -24,36 +34,13 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-40 glass-panel border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center">
-            <BrandLogo className="h-9 w-auto" />
-          </Link>
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <a href="#features" className="hover:text-brand-700 transition-colors">Platform</a>
-            <a href="#pricing" className="hover:text-brand-700 transition-colors">Pricing</a>
-            <a href="#themes" className="hover:text-brand-700 transition-colors">Website Themes</a>
-            <a href="#faq" className="hover:text-brand-700 transition-colors">Responsibility &amp; FAQ</a>
-          </nav>
-          <div className="flex items-center gap-3">
-            {user ? (
-              <Link to={dashboardHref}>
-                <Button size="sm">Open Dashboard <ArrowRight className="h-4 w-4" /></Button>
-              </Link>
-            ) : (
-              <>
-                <Link to="/login" className="text-sm font-medium text-slate-700 hover:text-brand-700 px-2">
-                  Sign In
-                </Link>
-                <Link to="/register">
-                  <Button size="sm">Get Started</Button>
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <SeoHead
+        title="PharmaWeb — Pharmacy Management Software & Public Websites for India"
+        description="Simple compliance records, batch-wise stock management, GST billing, and public pharmacy disclosure websites built for independent Indian medical stores. ₹3,000 one-time or ₹499/month."
+        path="/"
+        schemas={[buildOrganizationSchema(), buildWebSiteSchema(), buildSoftwareAppSchema()]}
+      />
+      <MarketingHeader />
 
       {/* Hero Section */}
       <section className="relative overflow-hidden bg-gradient-to-b from-brand-50/70 via-white to-white pt-16 pb-20 lg:pt-24 lg:pb-28">
@@ -300,6 +287,29 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Feature Comparison Matrix */}
+      <section className="py-16 bg-slate-50/70 border-t border-slate-200/70">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="text-2xl font-extrabold text-brand-950">Compare One-Time Package vs. Monthly Subscription</h2>
+            <p className="text-sm text-slate-600 mt-2">
+              Start lightweight at ₹3,000 one-time or unlock complete GST billing &amp; ERP at ₹499/month.
+            </p>
+          </div>
+          <SolutionComparisonTable />
+          <div className="text-center pt-2">
+            <a
+              href={getWhatsAppUrl('Hi PharmaWeb, I would like a free demo comparing the ₹3,000 one-time and ₹499/mo plans.')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+            >
+              <MessageCircle className="h-4 w-4" /> Have a question? Chat with us on WhatsApp →
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* Regulatory & FAQ disclaimer */}
       <section id="faq" className="py-16 bg-white border-t border-slate-200/70">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -312,21 +322,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-brand-950 text-slate-300 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-col items-center md:items-start gap-2">
-            <BrandLogo dark className="h-9 w-auto" />
-            <p className="text-xs text-slate-400">Built for independent Indian medical stores &amp; pharmacy chains.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-6 text-xs font-medium">
-            <Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
-            <Link to="/login" className="hover:text-white transition-colors">Owner Login</Link>
-            <Link to="/register" className="hover:text-white transition-colors">Create Account</Link>
-          </div>
-        </div>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }

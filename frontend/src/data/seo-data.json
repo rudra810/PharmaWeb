@@ -1,0 +1,450 @@
+{
+  "solutions": [
+    {
+      "slug": "pharmacy-management-software",
+      "navLabel": "Pharmacy Management Software",
+      "title": "Pharmacy Management Software for Indian Medical Stores | PharmaWeb",
+      "description": "Manage pharmacy compliance records, medicine stock, expiry alerts, GST billing, and public disclosure pages in one web-based platform. Starts at ₹3,000 one-time or ₹499/month.",
+      "h1": "Pharmacy Management Software Built for Indian Medical Stores",
+      "eyebrow": "All-in-One Cloud Platform",
+      "lead": "Run a simpler pharmacy from any browser. Start with the ₹3,000 one-time compliance and stock-management package, or upgrade to ₹499/month for GST billing, FEFO inventory, purchases, reports, and staff accounts.",
+      "preview": "dashboard",
+      "showPricingTable": true,
+      "sections": [
+        {
+          "heading": "Why Pharmacies Outgrow Spreadsheets and Desktop Installs",
+          "body": "Independent medical stores often juggle paper registers for drug licence renewals, separate spreadsheets for expiry tracking, and desktop billing tools locked to a single counter computer. PharmaWeb brings these workflows into one responsive web application accessible on desktop, tablet, and mobile without heavy hardware requirements."
+        },
+        {
+          "heading": "Start Lightweight, Upgrade Only When Needed",
+          "body": "Every pharmacy does not need a complex ERP on day one. Our One-Time Package focuses strictly on structured Pharmacy Details, document storage, single-page Stock Management, and an exportable static website ZIP. When you are ready for counter GST billing, invoice history, distributor purchases, and multi-staff permissions, upgrade seamlessly to the monthly subscription."
+        }
+      ],
+      "features": [
+        { "title": "Structured Pharmacy Details", "desc": "Store premises address, GSTIN/PAN, retail or wholesale licence classification, drug licence proofs, and registered pharmacist details." },
+        { "title": "Batch & Expiry Control", "desc": "Track batch numbers, expiry dates, MRP, purchase cost, low-stock thresholds, and immutable stock history logs." },
+        { "title": "GST Billing & POS (Pro)", "desc": "Generate CGST/SGST or IGST invoices with FEFO batch allocation, PDF downloads, thermal printing, and WhatsApp sharing." },
+        { "title": "Public Disclosure Page & QR", "desc": "Publish pharmacy details and medicine availability at /p/your-store with printable SVG/PNG QR codes." },
+        { "title": "Strict Multi-Tenant Privacy", "desc": "Private drug licence documents, supplier rates, and customer data are isolated per pharmacy and never shown publicly." },
+        { "title": "Role-Based Staff Access (Pro)", "desc": "Create up to 3 staff or registered pharmacist accounts on the base monthly subscription." }
+      ],
+      "faqs": [
+        { "q": "Does PharmaWeb work on mobile phones and regular laptops?", "a": "Yes. PharmaWeb is a browser-based web application designed to work cleanly across desktop monitors, tablets, and smartphones with no complex local server setup." },
+        { "q": "Can I start with the ₹3,000 One-Time Package and upgrade later?", "a": "Yes. All pharmacy details, uploaded drug licences, and medicine stock entries carry forward seamlessly when you upgrade to the ₹499/month subscription." },
+        { "q": "Is PharmaWeb government-approved?", "a": "No. PharmaWeb provides configurable software tools for pharmacy records, websites, and billing. Owners remain responsible for verifying applicable state drug control rules and GST requirements with qualified professionals." }
+      ],
+      "relatedSolutions": ["medical-store-management-software", "pharmacy-billing-software", "pharmacy-software-pricing-india"],
+      "relatedBlogs": ["how-to-manage-a-medical-store", "pharmacy-software-pricing-india-guide"]
+    },
+    {
+      "slug": "medical-store-management-software",
+      "navLabel": "Medical Store Management Software",
+      "title": "Medical Store Management Software in India | PharmaWeb",
+      "description": "Simple medical store management software for retail chemists. Track medicine batches, expiry dates, drug licence renewals, supplier contacts, and GST invoices online.",
+      "h1": "Medical Store Management Software Without Clutter",
+      "eyebrow": "Built for Retail Chemists",
+      "lead": "Designed specifically for independent Indian medical stores that want dependable stock visibility, expiry warnings, and clean record keeping — without paying for enterprise ERP modules they never use.",
+      "preview": "stock",
+      "showPricingTable": true,
+      "sections": [
+        {
+          "heading": "Focus on Daily Store Priorities",
+          "body": "Most medical store owners care about four practical questions each morning: which batches are expiring soon, which fast-moving medicines are running low, whether drug licence renewals are upcoming, and how much was billed today. PharmaWeb surfaces these operational signals plainly without noisy decorative charts."
+        },
+        {
+          "heading": "Built Around Indian Store Realities",
+          "body": "PharmaWeb includes Indian HSN codes, configurable GST slabs (0%, 5%, 12%, 18%, 28%), CGST/SGST vs IGST supply selection, retail vs wholesale licence classification, State Pharmacy Council registration fields, and INR formatting across every screen and PDF invoice."
+        }
+      ],
+      "features": [
+        { "title": "Single-Page Stock Updates", "desc": "Add medicines, edit quantities, record batch numbers, expiry dates, MRP, purchase price, and supplier info on one clean screen." },
+        { "title": "Low-Stock & Expiry Alerts", "desc": "Filter stock instantly by expired, near-expiry (90 days), or below minimum threshold so shelves stay current." },
+        { "title": "Licence Validity Reminders", "desc": "Receive clear dashboard warnings for expired drug licences or licences expiring within 60 days." },
+        { "title": "Optional Counter Billing", "desc": "Enable GST POS billing, returns, and sales history only when your store needs it via the ₹499/month plan." }
+      ],
+      "faqs": [
+        { "q": "Do I need accounting knowledge to use PharmaWeb?", "a": "No. The One-Time Package uses straightforward forms for pharmacy details and stock updates. For GST billing rates and tax filings on the monthly plan, we recommend reviewing configurations with a qualified Indian GST professional." },
+        { "q": "Can I track supplier details without creating purchase orders?", "a": "Yes. The basic Stock Management module stores supplier name and contact details directly on each stock batch entry." }
+      ],
+      "relatedSolutions": ["medical-shop-software", "pharmacy-inventory-management-software", "drug-licence-management-software"],
+      "relatedBlogs": ["how-to-manage-a-medical-store", "medical-store-inventory-management"]
+    },
+    {
+      "slug": "medical-shop-software",
+      "navLabel": "Medical Shop Software",
+      "title": "Medical Shop Software — Simple Stock, Compliance & Billing | PharmaWeb",
+      "description": "Fast, mobile-friendly medical shop software for neighborhood chemists in India. Get a public pharmacy page, QR code, stock tracker, and optional GST billing.",
+      "h1": "Simple Medical Shop Software for Neighborhood Chemists",
+      "eyebrow": "Mobile-First & Easy to Learn",
+      "lead": "Whether you run a single-counter medical shop or are organizing a newly licensed store, PharmaWeb keeps your public details, QR code, stock entries, and optional GST bills neat and accessible.",
+      "preview": "compliance",
+      "showPricingTable": true,
+      "sections": [
+        {
+          "heading": "Easy Enough for Counter Staff from Day One",
+          "body": "Long menus and cryptic shortcut keys slow down small medical shops. PharmaWeb's One-Time Package navigation has just five items: Dashboard, Pharmacy Details, Stock Management, Subscription & Payments, and Support. Everything else stays neatly tucked away until you upgrade."
+        },
+        {
+          "heading": "Ready for Walk-In Customers Who Scan Your Counter QR",
+          "body": "Every account receives a mobile-friendly public pharmacy disclosure page displaying your shop name, licensed premises address, contact details, hours, drug licence information, registered pharmacist details, and informational medicine availability — linked directly from a printable counter QR code."
+        }
+      ],
+      "features": [
+        { "title": "5-Item Basic Navigation", "desc": "Zero clutter for owners who only need compliance records, stock updates, and support." },
+        { "title": "Printable SVG & PNG QR Codes", "desc": "Download crisp QR codes to place at your shop counter or storefront." },
+        { "title": "Static Website Export ZIP", "desc": "One-Time Package customers receive complete HTML/CSS/JS source files and self-hosting instructions." },
+        { "title": "WhatsApp Bill Sharing (Pro)", "desc": "Share invoice summaries directly through WhatsApp without paid messaging APIs." }
+      ],
+      "faqs": [
+        { "q": "Does the public pharmacy website accept online medicine orders?", "a": "No. Public pharmacy pages generated by PharmaWeb are informational disclosure and medicine availability pages only. Online ordering, prescription fulfilment, and delivery are not included in this release." },
+        { "q": "What happens after I download the ₹3,000 static website ZIP?", "a": "You can host it yourself on free static hosts like Netlify Drop, GitHub Pages, or Cloudflare Pages. Ongoing hosting and updates are managed by the owner on the one-time package." }
+      ],
+      "relatedSolutions": ["pharmacy-management-software", "pharmacy-software-pricing-india", "pharmacy-billing-software"],
+      "relatedBlogs": ["pharmacy-stock-management-guide", "pharmacy-software-pricing-india-guide"]
+    },
+    {
+      "slug": "pharmacy-billing-software",
+      "navLabel": "Pharmacy Billing Software",
+      "title": "Pharmacy Billing Software with GST & FEFO Batch Allocation | PharmaWeb",
+      "description": "Web-based GST pharmacy billing and POS software for India. Automatic FEFO batch selection, expired-batch blocking, CGST/SGST/IGST invoices, PDF bills, thermal print, and returns.",
+      "h1": "GST Pharmacy Billing Software Built Around Batch Safety",
+      "eyebrow": "Included in Monthly Subscription (₹499/mo)",
+      "lead": "Generate clear GST invoices in seconds while protecting stock accuracy. Every completed bill atomically deducts inventory from the earliest valid expiring batch and prevents expired medicines from ever being sold.",
+      "preview": "pos",
+      "showPricingTable": false,
+      "sections": [
+        {
+          "heading": "FEFO Batch Selection & Expired-Stock Protection",
+          "body": "When a medicine has multiple batches in stock, PharmaWeb automatically allocates the batch with the earliest valid expiry date (First-Expiry-First-Out). If a selected batch has already expired or lacks sufficient quantity, the backend strictly blocks the invoice from completing."
+        },
+        {
+          "heading": "GST-Ready Calculations & Flexible Invoice Outputs",
+          "body": "Switch between Intra-State (CGST + SGST) and Inter-State (IGST) supply types, and between GST-inclusive or GST-exclusive pricing. Invoices use sequential numbering per pharmacy branch, duplicate-submission idempotency keys, downloadable A4 PDFs, 80mm thermal-receipt print styling, and native WhatsApp share links."
+        },
+        {
+          "heading": "Cancellations & Sales Returns With Full Audit Trail",
+          "body": "Mistakes and customer returns happen at every busy counter. Cancelling an invoice or recording a partial/full sales return automatically restores unreturned quantities back into their original batches and records who made the change and when."
+        }
+      ],
+      "features": [
+        { "title": "Barcode & Fast Search", "desc": "Search by brand name, generic name, composition, or barcode scan straight from the POS screen." },
+        { "title": "CGST, SGST & IGST", "desc": "Configurable HSN codes and GST rates with automatic taxable value and round-off math." },
+        { "title": "Atomic Stock Deduction", "desc": "Invoice totals, batch quantities, and stock ledger entries commit together inside one transaction." },
+        { "title": "Duplicate Bill Prevention", "desc": "Idempotency keys prevent accidental double-charging on slow mobile or shop internet connections." },
+        { "title": "PDF & Thermal Receipt Print", "desc": "Download crisp ReportLab A4 tax invoice PDFs or print directly to 80mm thermal receipt paper." },
+        { "title": "Sales Returns & History", "desc": "Search past bills by invoice number, customer name, or phone and process partial returns safely." }
+      ],
+      "faqs": [
+        { "q": "Which PharmaWeb plan includes GST Billing / POS?", "a": "GST Billing / POS, sales history, returns, and PDF invoicing are included in the PharmaWeb Monthly Subscription at ₹499/month (1 premises, up to 3 staff accounts)." },
+        { "q": "Does PharmaWeb guarantee GST tax compliance?", "a": "No. GST rates and invoice formats are configurable tools. Always have your invoice layout and tax classifications reviewed by a qualified Indian GST professional." },
+        { "q": "Can expired batches be billed by mistake?", "a": "No. The backend enforces a hard block on expired batches and prevents negative stock balances." }
+      ],
+      "relatedSolutions": ["pharmacy-inventory-management-software", "pharmacy-management-software", "pharmacy-software-pricing-india"],
+      "relatedBlogs": ["pharmacy-billing-and-record-management", "pharmacy-stock-management-guide"]
+    },
+    {
+      "slug": "pharmacy-inventory-management-software",
+      "navLabel": "Pharmacy Inventory Management Software",
+      "title": "Pharmacy Inventory Management Software — Batch & Expiry Tracking | PharmaWeb",
+      "description": "Track pharmacy stock by batch number, expiry date, MRP, purchase price, and supplier. Low-stock alerts, 90-day expiry warnings, CSV/Excel import, and stock movement history.",
+      "h1": "Pharmacy Inventory Management Software for Zero Guesswork",
+      "eyebrow": "Batch-Wise Stock Visibility",
+      "lead": "Expired stock silently eats into medical store margins. PharmaWeb tracks every medicine down to its batch number, expiry date, cost price, MRP, and supplier — with clear alerts and an immutable stock ledger.",
+      "preview": "stock",
+      "showPricingTable": true,
+      "sections": [
+        {
+          "heading": "Simple Stock Mode vs. Full Inventory ERP",
+          "body": "If you are on the ₹3,000 One-Time Package, you get a clean single-page Stock Management screen where you can add medicines, edit batch quantities, track MRP/purchase prices, save supplier info, and check low-stock/expiry alerts. If you need bulk CSV/Excel import-export, a separate master Medicine Catalogue, and automated POS deductions, upgrade to the ₹499/month subscription."
+        },
+        {
+          "heading": "Clear Audit Ledger for Every Stock Change",
+          "body": "Every stock addition, manual adjustment, purchase inward, sale deduction, cancellation restore, and customer return writes an immutable transaction row showing the change amount, balance after update, timestamp, and reason."
+        }
+      ],
+      "features": [
+        { "title": "Batch-Wise Expiry Tracking", "desc": "Instant filters for expired stock, batches expiring within 90 days, and healthy stock." },
+        { "title": "Configurable Low-Stock Thresholds", "desc": "Set per-batch minimum stock alerts so you reorder fast movers before running out." },
+        { "title": "CSV & Excel Import/Export (Pro)", "desc": "Upload existing stock sheets quickly or export your complete batch register to CSV." },
+        { "title": "Stock Movement Ledger", "desc": "Trace every quantity change across opening stock, updates, purchases, sales, and returns." }
+      ],
+      "faqs": [
+        { "q": "Can I import my existing Excel stock list into PharmaWeb?", "a": "Yes. The Monthly Subscription includes CSV and Excel (.xlsx) bulk import for medicines and batch stock, plus full CSV export." },
+        { "q": "Can I manage stock without using billing or purchase orders?", "a": "Yes. The One-Time Package gives you a dedicated standalone Stock Management page with no invoicing or purchase order workflows required." }
+      ],
+      "relatedSolutions": ["medical-store-management-software", "pharmacy-billing-software", "drug-licence-management-software"],
+      "relatedBlogs": ["pharmacy-stock-management-guide", "medical-store-inventory-management"]
+    },
+    {
+      "slug": "pharmacy-software-pricing-india",
+      "navLabel": "Pricing in India",
+      "title": "Pharmacy Software Pricing in India — ₹3,000 One-Time or ₹499/mo | PharmaWeb",
+      "description": "Transparent pharmacy software pricing in India with no hidden setup fees. Choose the ₹3,000 One-Time Package or the ₹499/month PharmaWeb full SaaS subscription.",
+      "h1": "Transparent Pharmacy Software Pricing in India",
+      "eyebrow": "Two Straightforward Packages",
+      "lead": "No surprise AMC charges, no mandatory hardware bundles, and no confusing enterprise tiers. Pick the lightweight ₹3,000 one-time package or the ₹499/month managed SaaS subscription.",
+      "preview": "pricing",
+      "showPricingTable": true,
+      "sections": [
+        {
+          "heading": "One-Time Package (₹3,000) vs. Monthly Subscription (₹499/mo)",
+          "body": "The ₹3,000 One-Time Package is designed for independent pharmacies that want structured Pharmacy Details compliance records, a simple single-page Stock Management utility, printable QR codes, and a downloadable static website ZIP they can host independently. Ongoing hosting, billing software, inventory ERP, and technical support are not part of the one-time package."
+        },
+        {
+          "heading": "When Does the ₹499/month Subscription Make Sense?",
+          "body": "Choose the monthly subscription if your store needs daily GST billing / POS, automated FEFO batch deductions, sales returns, distributor purchase tracking, supplier & customer directories, GST & stock valuation reports, up to 3 staff accounts, or a continuously managed public website synced with your live stock."
+        }
+      ],
+      "features": [
+        { "title": "₹3,000 One-Time Package", "desc": "Compliance details form, single-page stock management, static website ZIP export, QR code (SVG/PNG), and self-hosting guide." },
+        { "title": "₹499/mo Subscription", "desc": "Everything in Basic plus GST POS, sales returns, purchases, suppliers, customers, reports, 3 staff accounts & managed website." },
+        { "title": "Additional Branch Add-On", "desc": "Operating multiple licensed premises? Additional branches can be purchased separately (₹299/month default rate)." },
+        { "title": "Simple Manual UPI Payments", "desc": "No paid gateway fees during onboarding. Transfer via UPI, submit your UTR reference, and get verified directly in-app." }
+      ],
+      "faqs": [
+        { "q": "Are there hidden AMC or installation charges?", "a": "No. PharmaWeb runs in your web browser with transparent ₹3,000 one-time or ₹499/month pricing." },
+        { "q": "Does the ₹3,000 package include ongoing web hosting?", "a": "No. You receive the full static website source ZIP and deployment guide so you can host it independently on free static hosting or your own server." },
+        { "q": "Can I switch from One-Time to Monthly later?", "a": "Yes. Submit an upgrade payment from Subscription & Payments and all ERP modules unlock immediately upon verification — without losing any stored pharmacy or stock data." }
+      ],
+      "relatedSolutions": ["pharmacy-management-software", "pharmacy-billing-software", "medical-shop-software"],
+      "relatedBlogs": ["pharmacy-software-pricing-india-guide", "how-to-manage-a-medical-store"]
+    },
+    {
+      "slug": "drug-licence-management-software",
+      "navLabel": "Drug Licence Management Software",
+      "title": "Drug Licence Management Software for Indian Pharmacies | PharmaWeb",
+      "description": "Organize retail & wholesale drug licence details (Form 20/21, 20B/21B), validity dates, expiry alerts, registered pharmacist records, GSTIN/PAN, and private document proofs.",
+      "h1": "Drug Licence Management & Disclosure Record Software",
+      "eyebrow": "Configurable Compliance Workspace",
+      "lead": "Keep your pharmacy's drug licence numbers, validity dates, private document scans, registered pharmacist credentials, and premises details organized and easy to audit — with automatic 60-day expiry alerts.",
+      "preview": "compliance",
+      "showPricingTable": true,
+      "sections": [
+        {
+          "heading": "Designed for Retail, Wholesale & Combined Licences",
+          "body": "PharmaWeb lets you classify your premises as Retail, Wholesale, or Retail & Wholesale, and adapts the configurable disclosure checklist accordingly. Store firm type, complete registered premises address, GSTIN and PAN (where applicable), licence holder details, issuing authority, issue date, and validity date."
+        },
+        {
+          "heading": "Private Document Storage & Audit History",
+          "body": "Uploaded licence proofs (PDF, PNG, JPG, WebP) are stored in a private authenticated bucket/folder — never mounted on public pharmacy pages. Every profile edit, licence addition, or document upload is recorded with who made the change and when."
+        },
+        {
+          "heading": "Honest Regulatory Positioning",
+          "body": "Drug licensing and public disclosure rules vary across states and notifications under the Drugs and Cosmetics Rules. PharmaWeb keeps checklist fields configurable so they can be updated after reviewing signed government orders. The platform does not claim government approval or automatic legal compliance."
+        }
+      ],
+      "features": [
+        { "title": "Multiple Licence Types", "desc": "Track Form 20/21 (Retail), Form 20B/21B (Wholesale), combined licences, or custom applicable licences." },
+        { "title": "60-Day Expiry Notifications", "desc": "Surface expiring or already-expired licences clearly on both the Dashboard and Pharmacy Details pages." },
+        { "title": "Pharmacist Council Records", "desc": "Maintain registered pharmacist names, State Pharmacy Council registration numbers, qualifications, and validity dates." },
+        { "title": "Controlled Public Disclosures", "desc": "Choose exactly which licence numbers and pharmacist fields display on your public pharmacy page while keeping document scans strictly private." }
+      ],
+      "faqs": [
+        { "q": "Are my uploaded drug licence PDFs visible on the public website?", "a": "No. Uploaded document proofs are strictly private and accessible only to authorized tenant users and platform reviewers via authenticated endpoints." },
+        { "q": "Does filling out PharmaWeb's form guarantee legal compliance?", "a": "No. PharmaWeb is a record-keeping and disclosure utility. Always verify current legal obligations against applicable Drugs and Cosmetics Rules and signed state orders." }
+      ],
+      "relatedSolutions": ["pharmacy-management-software", "medical-store-management-software", "pharmacy-software-pricing-india"],
+      "relatedBlogs": ["drug-licence-documentation-india", "how-to-manage-a-medical-store"]
+    }
+  ],
+  "blogs": [
+    {
+      "slug": "how-to-manage-a-medical-store",
+      "title": "How to Manage a Medical Store in India: A Practical Daily Checklist",
+      "description": "A straightforward guide covering opening routines, expiry checks, licence record maintenance, stock updates, and clean billing habits for independent Indian medical stores.",
+      "category": "Operations",
+      "readingTime": "6 min read",
+      "publishedAt": "2026-12-15",
+      "updatedAt": "2026-12-30",
+      "excerpt": "Running a reliable medical store comes down to consistent daily habits: clean batch records, timely expiry checks, accurate disclosures, and simple billing.",
+      "sections": [
+        {
+          "heading": "1. Start With Verified Premises & Licence Records",
+          "paragraphs": [
+            "Every well-run medical store keeps a single, current file of its retail or wholesale drug licence numbers, holder names, issuing authority, validity dates, and registered pharmacist council details. Scrambling for PDFs during an inspection or renewal deadline creates avoidable stress.",
+            "Review your licence validity at least 60 days before expiry so renewal applications and supporting documents can be prepared well in advance."
+          ]
+        },
+        {
+          "heading": "2. Run a Short Weekly Expiry & Low-Stock Check",
+          "paragraphs": [
+            "Expired or near-expiry medicine batches tie up cash and pose patient safety risks. Grouping stock checks into two simple queues — batches expiring within 90 days and medicines below minimum quantity — helps keep shelves clean without spending hours counting every strip.",
+            "Whenever new stock arrives, record the batch number, expiry date, MRP, purchase cost, and supplier contact immediately so your records never drift from physical shelves."
+          ]
+        },
+        {
+          "heading": "3. Keep Billing and Returns Transparent",
+          "paragraphs": [
+            "Issue clear itemized bills with batch number, expiry, quantity, and applicable GST breakdown. Avoid overwriting past invoices when a customer returns an item; instead, log a proper sales return or cancellation note so stock quantities and financial totals remain traceable."
+          ]
+        },
+        {
+          "heading": "4. Give Walk-In Customers Clear Store Information",
+          "paragraphs": [
+            "A simple mobile-friendly public page linked from a counter QR code helps patients confirm your store address, contact phone, opening hours, and pharmacist information. Always ensure displayed details remain accurate after any staff or licence change."
+          ]
+        }
+      ],
+      "relatedSolutions": ["medical-store-management-software", "pharmacy-management-software"]
+    },
+    {
+      "slug": "pharmacy-stock-management-guide",
+      "title": "Pharmacy Stock Management: Practical FEFO & Expiry Control",
+      "description": "Learn how First-Expiry-First-Out (FEFO) batch allocation, low-stock thresholds, and immutable stock logs reduce medicine waste in Indian pharmacies.",
+      "category": "Stock & Inventory",
+      "readingTime": "5 min read",
+      "publishedAt": "2026-12-18",
+      "updatedAt": "2026-12-30",
+      "excerpt": "Medicine stock cannot be managed like general retail items. Batch numbers and expiry dates must drive every shelf update and sale.",
+      "sections": [
+        {
+          "heading": "Why FIFO Is Not Enough for Medicines",
+          "paragraphs": [
+            "General retail stores often sell First-In-First-Out (FIFO). In a pharmacy, a newly delivered batch from a distributor can occasionally carry an earlier expiry date than stock already sitting on your shelf. That is why First-Expiry-First-Out (FEFO) matters."
+          ]
+        },
+        {
+          "heading": "Three Practical Habits That Cut Expiry Losses",
+          "bullets": [
+            "Record batch number and exact expiry date on every inward stock update — never combine two batches into one quantity row.",
+            "Review a 90-day near-expiry list every week so you can coordinate distributor returns or shelf rotation within return windows.",
+            "Set a hard rule (or software guard) that prevents expired batches from being dispensed or billed."
+          ]
+        },
+        {
+          "heading": "Track Changes With a Simple Stock Ledger",
+          "paragraphs": [
+            "Rather than overwriting a quantity silently, keep a short movement note — opening stock, manual count correction, distributor inward, sale, or return. Over a few months, that history makes spotting shrinkage and ordering patterns far easier."
+          ]
+        }
+      ],
+      "relatedSolutions": ["pharmacy-inventory-management-software", "pharmacy-billing-software"]
+    },
+    {
+      "slug": "drug-licence-documentation-india",
+      "title": "Drug Licence Documentation & Record Keeping in India",
+      "description": "Overview of common drug licence categories (Form 20/21, Form 20B/21B), registered pharmacist details, GSTIN/PAN fields, and safe digital storage practices.",
+      "category": "Compliance",
+      "readingTime": "6 min read",
+      "publishedAt": "2026-12-20",
+      "updatedAt": "2026-12-30",
+      "excerpt": "A practical checklist for organizing retail and wholesale drug licence records, pharmacist registrations, and renewal dates securely.",
+      "sections": [
+        {
+          "heading": "Common Licence Classifications",
+          "paragraphs": [
+            "In India, retail pharmacies typically hold Form 20 and Form 21 licences (or applicable state variants) for selling medicines directly to patients, while wholesale distributors typically hold Form 20B and Form 21B licences. Some businesses operate both retail and wholesale from eligible premises.",
+            "Exact licensing rules, forms, and public display obligations depend on the Drugs and Cosmetics Rules and state drug control notifications — always verify signed official orders for your state."
+          ]
+        },
+        {
+          "heading": "Documents Worth Organizing Digitally",
+          "bullets": [
+            "Current drug licence certificate(s) with licence number, holder name, issuing authority, and validity date.",
+            "Premises address details matching your licence certificate exactly.",
+            "Registered pharmacist details and State Pharmacy Council registration number (where applicable to retail licences).",
+            "GSTIN and PAN details (where applicable based on turnover and business structure).",
+            "A renewal calendar flagging licences 60 days prior to expiry."
+          ]
+        },
+        {
+          "heading": "Keep Original Document Scans Private",
+          "paragraphs": [
+            "Even if your store displays basic licence numbers publicly, full scanned PDF certificates and owner identification documents should stay in private, access-controlled storage rather than public web folders."
+          ]
+        }
+      ],
+      "relatedSolutions": ["drug-licence-management-software", "pharmacy-management-software"]
+    },
+    {
+      "slug": "medical-store-inventory-management",
+      "title": "Medical Store Inventory Management Without Complicated ERP",
+      "description": "How small and independent medical stores can maintain accurate medicine stock, supplier contacts, and expiry alerts without heavy ERP overhead.",
+      "category": "Stock & Inventory",
+      "readingTime": "4 min read",
+      "publishedAt": "2026-12-22",
+      "updatedAt": "2026-12-30",
+      "excerpt": "Not every medical store needs multi-warehouse ERPs and 40 menu screens. Here is the lean setup that covers 90% of day-to-day inventory needs.",
+      "sections": [
+        {
+          "heading": "The Lean Inventory Dataset",
+          "paragraphs": [
+            "For a single-premises medical store, accurate stock management only needs a focused set of fields: medicine name, generic name/composition, manufacturer, batch number, expiry date, available quantity, low-stock alert threshold, MRP, purchase price, and supplier contact."
+          ]
+        },
+        {
+          "heading": "When to Stay Simple vs. Move to Full ERP",
+          "paragraphs": [
+            "If you mainly need structured stock records, expiry alerts, and a clean compliance profile, a lightweight one-time tool keeps daily updates quick and distraction-free. Once you bill high daily invoice volumes, employ multiple counter staff, or want automatic POS stock deductions and GST summaries, upgrading to a subscription ERP pays for itself in saved time."
+          ]
+        }
+      ],
+      "relatedSolutions": ["medical-store-management-software", "pharmacy-inventory-management-software"]
+    },
+    {
+      "slug": "pharmacy-software-pricing-india-guide",
+      "title": "Pharmacy Software Pricing in India: One-Time vs Monthly SaaS",
+      "description": "Understand the real tradeoffs between one-time pharmacy software packages and monthly SaaS subscriptions in India, including hosting, updates, and hidden costs.",
+      "category": "Pricing & Buying Guide",
+      "readingTime": "5 min read",
+      "publishedAt": "2026-12-25",
+      "updatedAt": "2026-12-30",
+      "excerpt": "Compare upfront one-time packages with monthly cloud subscriptions so you choose the right cost structure for your pharmacy.",
+      "sections": [
+        {
+          "heading": "What a One-Time Package Typically Covers",
+          "paragraphs": [
+            "A transparent one-time package — like PharmaWeb's ₹3,000 One-Time Package — gives you predictable upfront cost for core compliance forms, basic stock management, a QR code, and an exportable static website source ZIP. Ongoing web hosting, custom domains, continuous technical support, and advanced ERP billing modules are generally outside a one-time static offer."
+          ]
+        },
+        {
+          "heading": "What a Monthly SaaS Subscription Covers",
+          "paragraphs": [
+            "A monthly cloud subscription — like PharmaWeb at ₹499/month — bundles managed hosting, ongoing software updates, GST billing/POS, FEFO inventory, purchase tracking, reports, and multiple staff accounts for a low recurring fee with zero local server maintenance."
+          ]
+        },
+        {
+          "heading": "Questions to Ask Before Buying Any Pharmacy Software",
+          "bullets": [
+            "Are there separate annual maintenance charges (AMC) or per-update fees?",
+            "Can I export my data (CSV or static website files) if I stop using the tool?",
+            "Is the software mobile-friendly and backed up regularly?",
+            "Are tenant records and licence documents stored privately?"
+          ]
+        }
+      ],
+      "relatedSolutions": ["pharmacy-software-pricing-india", "pharmacy-management-software"]
+    },
+    {
+      "slug": "pharmacy-billing-and-record-management",
+      "title": "Pharmacy GST Billing and Record Management Essentials",
+      "description": "Practical overview of HSN codes, CGST/SGST vs IGST supply modes, sequential invoice numbering, inclusive vs exclusive pricing, and clean return records.",
+      "category": "Billing & GST",
+      "readingTime": "5 min read",
+      "publishedAt": "2026-12-28",
+      "updatedAt": "2026-12-30",
+      "excerpt": "Key concepts every Indian pharmacy owner should check when setting up GST invoice formats, batch details, and sales return records.",
+      "sections": [
+        {
+          "heading": "Core Elements on a Pharmacy Tax Invoice",
+          "paragraphs": [
+            "Clear pharmacy invoices typically display the store's legal/trade name, premises address, GSTIN (where registered), relevant drug licence numbers, unique sequential invoice number, invoice date, medicine name, HSN code, batch number, expiry date, quantity, rate, discount, taxable value, and applicable tax breakdown."
+          ]
+        },
+        {
+          "heading": "Intra-State vs. Inter-State & Inclusive vs. Exclusive Pricing",
+          "paragraphs": [
+            "Intra-state supplies split GST equally into CGST and SGST, while inter-state supplies apply IGST. Retail pharmacy bills often use GST-inclusive MRP pricing (backing out the taxable base from the printed price), whereas B2B or wholesale invoices may quote GST-exclusive rates."
+          ]
+        },
+        {
+          "heading": "Keep GST Configurations Reviewed by a Professional",
+          "paragraphs": [
+            "GST rates, exemptions, and e-invoicing thresholds change over time. Always confirm your HSN codes, GST rates, and invoice template with a qualified Indian GST professional before filing statutory returns."
+          ]
+        }
+      ],
+      "relatedSolutions": ["pharmacy-billing-software", "pharmacy-software-pricing-india"]
+    }
+  ]
+}

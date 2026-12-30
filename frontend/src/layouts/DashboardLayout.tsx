@@ -24,6 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { SeoHead } from '../components/SeoHead';
 import { useAuth } from '../context/AuthContext';
 import { roleLabel } from '../lib/format';
 
@@ -193,6 +194,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen bg-white flex">
+      <SeoHead title="Dashboard | PharmaWeb" description="Private PharmaWeb pharmacy dashboard." path="/dashboard" noindex />
       <aside className="hidden lg:block w-60 shrink-0 sticky top-0 h-screen no-print">
         {sidebarContent}
       </aside>

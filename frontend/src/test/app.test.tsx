@@ -6,6 +6,8 @@ import LandingPage from '../pages/LandingPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import { UpgradeModuleScreen } from '../components/UpgradeScreen';
+import SolutionLandingPage from '../pages/SolutionLandingPage';
+import BlogIndexPage from '../pages/BlogIndexPage';
 
 globalThis.fetch = vi.fn().mockResolvedValue({
   ok: false,
@@ -49,5 +51,19 @@ describe('PharmaWeb Frontend', () => {
     expect(screen.getByText('GST Billing / POS')).toBeInTheDocument();
     expect(screen.getByText('Upgrade to Unlock')).toBeInTheDocument();
     expect(screen.getByText('₹499')).toBeInTheDocument();
+  });
+
+  it('renders dedicated SEO solution page with comparison table and FAQs', () => {
+    wrap(<SolutionLandingPage slug="pharmacy-software-pricing-india" />, ['/pharmacy-software-pricing-india']);
+    expect(screen.getByText('Transparent Pharmacy Software Pricing in India')).toBeInTheDocument();
+    expect(screen.getByText('Frequently Asked Questions')).toBeInTheDocument();
+    expect(document.title).toContain('Pharmacy Software Pricing in India');
+  });
+
+  it('renders blog guides index with all 6 articles', () => {
+    wrap(<BlogIndexPage />, ['/blog']);
+    expect(screen.getByRole('heading', { level: 1, name: 'Pharmacy Management Guides' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /How to Manage a Medical Store in India/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Pharmacy GST Billing and Record Management Essentials/i })).toBeInTheDocument();
   });
 });

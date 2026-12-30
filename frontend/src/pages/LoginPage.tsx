@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { SeoHead } from '../components/SeoHead';
 import { Button, Input } from '../components/ui';
 
 const schema = z.object({
@@ -37,6 +38,12 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+      <SeoHead
+        title="Sign In | PharmaWeb"
+        description="Sign in to your PharmaWeb pharmacy account."
+        path="/login"
+        noindex
+      />
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white p-12 flex-col justify-between relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(#6EE7B7_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
         <Link to="/" className="relative z-10 inline-block">
@@ -66,8 +73,8 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="bg-white rounded-2xl border border-slate-200 shadow-card p-6 sm:p-8 space-y-4">
-            <Input label="Email Address" type="email" placeholder="you@pharmacy.in" {...register('email')} error={errors.email?.message} />
-            <Input label="Password" type="password" placeholder="••••••••" {...register('password')} error={errors.password?.message} />
+            <Input label="Email Address" type="email" inputMode="email" autoComplete="email" placeholder="you@pharmacy.in" {...register('email')} error={errors.email?.message} />
+            <Input label="Password" type="password" autoComplete="current-password" placeholder="••••••••" {...register('password')} error={errors.password?.message} />
             <Button type="submit" size="lg" loading={isSubmitting} className="w-full mt-2">
               Sign In <ArrowRight className="h-4 w-4" />
             </Button>

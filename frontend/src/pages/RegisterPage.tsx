@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
+import { SeoHead } from '../components/SeoHead';
 import { Button, Input } from '../components/ui';
 
 const schema = z.object({
@@ -56,6 +57,12 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 py-10 px-4">
+      <SeoHead
+        title="Register Your Pharmacy | PharmaWeb"
+        description="Create your PharmaWeb account to get started with the ₹3,000 One-Time Package or ₹499/month subscription."
+        path="/register"
+        noindex
+      />
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
           <Link to="/" className="inline-block mb-4">
@@ -108,8 +115,8 @@ export default function RegisterPage() {
           <div className="grid sm:grid-cols-2 gap-4">
             <Input label="Pharmacy Name" placeholder="e.g. Shakti Medical Store" {...register('pharmacy_name')} error={errors.pharmacy_name?.message} />
             <Input label="Owner Full Name" placeholder="Full name" {...register('owner_name')} error={errors.owner_name?.message} />
-            <Input label="Email Address" type="email" placeholder="owner@pharmacy.in" {...register('email')} error={errors.email?.message} />
-            <Input label="Phone Number" placeholder="+91 98765 43210" {...register('phone')} error={errors.phone?.message} />
+            <Input label="Email Address" type="email" inputMode="email" autoComplete="email" placeholder="owner@pharmacy.in" {...register('email')} error={errors.email?.message} />
+            <Input label="Phone Number" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" {...register('phone')} error={errors.phone?.message} />
             <Input label="City" placeholder="Lucknow" {...register('city')} error={errors.city?.message} />
             <Input label="State" placeholder="Uttar Pradesh" {...register('state')} error={errors.state?.message} />
           </div>

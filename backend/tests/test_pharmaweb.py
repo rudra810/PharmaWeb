@@ -504,3 +504,26 @@ def test_one_time_basic_entitlements_stock_and_upgrade(test_env: TestClient):
     assert test_env.get("/api/v1/billing/sales", headers=_auth(token_basic)).status_code == 200
     assert test_env.get("/api/v1/reports/summary", headers=_auth(token_basic)).status_code == 200
     assert test_env.get("/api/v1/inventory/medicines", headers=_auth(token_basic)).status_code == 200
+
+
+def test_dynamic_sitemap_and_robots(test_env: TestClient):
+    _, user = _register_pharmacy(test_env, "SEO Public Pharmacy", "seopub@example.com")
+    slug = user["branch"]["slug"]
+
+    sm = test_env.get("/sitemap.xml")
+    assert sm.status_code == 200
+    assert "application/xml" in sm.headers["content-type"]
+    body = sm.text
+    assert "/pharmacy-management-software" in body
+    assert "/pharmacy-software-pricing-india" in body
+    assert "/drug-licence-management-software" in body
+    assert "/blog/how-to-manage-a-medical-store" in body
+    assert f"/p/{slug}" in body
+    assert "/dashboard" not in body
+    assert "/admin" not in body
+
+    rb = test_env.get("/robots.txt")
+    assert rb.status_code == 200
+    assert "Disallow: /dashboard" in rb.text
+    assert "Disallow: /admin" in rb.text
+    assert "Sitemap:" in rb.text
