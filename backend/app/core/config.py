@@ -55,6 +55,16 @@ class Settings(BaseSettings):
         origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
         if self.FRONTEND_URL and self.FRONTEND_URL not in origins:
             origins.append(self.FRONTEND_URL)
+        vercel_url = os.getenv("VERCEL_URL")
+        if vercel_url:
+            origin = f"https://{vercel_url}"
+            if origin not in origins:
+                origins.append(origin)
+        vercel_prod = os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+        if vercel_prod:
+            origin = f"https://{vercel_prod}"
+            if origin not in origins:
+                origins.append(origin)
         return origins
 
     @property
@@ -74,6 +84,22 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
+    is_vercel = bool(os.getenv("VERCEL"))
+    if is_vercel:
+        # Vercel serverless functions have a read-only deployment filesystem; only /tmp is writable.
+        if settings.LOCAL_UPLOAD_DIR == "./uploads":
+            settings.LOCAL_UPLOAD_DIR = "/tmp/pharmaweb-uploads"
+        if settings.is_sqlite and settings.DATABASE_URL == "sqlite:///./data/pharmaweb.db":
+            settings.DATABASE_URL = "sqlite:////tmp/pharmaweb.db"
+        # In Vercel services mode, frontend and backend share one public domain.
+        if not os.getenv("FRONTEND_URL"):
+            prod_host = os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL")
+            if prod_host:
+                settings.FRONTEND_URL = f"https://{prod_host}"
+        if not os.getenv("BACKEND_URL"):
+            prod_host = os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL")
+            if prod_host:
+                settings.BACKEND_URL = f"https://{prod_host}"
     # Normalize relative postgres URL formats if needed (Render/Supabase sometimes emit postgres://)
     if settings.DATABASE_URL.startswith("postgres://"):
         settings.DATABASE_URL = settings.DATABASE_URL.replace(
