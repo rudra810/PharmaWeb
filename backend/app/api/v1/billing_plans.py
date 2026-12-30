@@ -1,0 +1,220 @@
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.core.config import get_settings
+from app.core.database import get_db
+from app.core.deps import TenantContext, require_roles, require_tenant_user
+from app.models import (
+    Payment,
+    PaymentStatus,
+    PlatformSetting,
+    ProductType,
+    RoleName,
+    Subscription,
+    SupportTicket,
+)
+from app.schemas.common import PaymentSubmitIn, SupportTicketIn
+from app.services.audit import log_audit
+from app.services.payments import get_payment_provider
+
+router = APIRouter(prefix="/subscriptions", tags=["Subscriptions, Payments & Support"])
+settings = get_settings()
+
+
+def _product_price(db: Session, product_type: str) -> Decimal:
+    setting = db.get(PlatformSetting, "pricing")
+    data = setting.value_json if setting else {}
+    if product_type == ProductType.ONE_TIME_WEBSITE.value:
+        return Decimal(str(data.get("one_time_website_inr", settings.ONE_TIME_WEBSITE_PRICE_INR)))
+    if product_type == ProductType.ADDITIONAL_BRANCH.value:
+        return Decimal(str(data.get("additional_branch_inr", settings.ADDITIONAL_BRANCH_PRICE_INR)))
+    return Decimal(str(data.get("monthly_subscription_inr", settings.MONTHLY_SUBSCRIPTION_PRICE_INR)))
+
+
+@router.get("/current")
+def get_subscription_overview(
+    ctx: TenantContext = Depends(require_tenant_user),
+    db: Session = Depends(get_db),
+):
+    sub = (
+        db.query(Subscription)
+        .filter(Subscription.company_id == ctx.company_id)
+        .order_by(Subscription.created_at.desc())
+        .first()
+    )
+    payments = (
+        db.query(Payment)
+        .filter(Payment.company_id == ctx.company_id)
+        .order_by(Payment.created_at.desc())
+        .all()
+    )
+    pay_setting = db.get(PlatformSetting, "payment_instructions")
+    pricing_setting = db.get(PlatformSetting, "pricing")
+
+    return {
+        "subscription": {
+            "id": sub.id,
+            "product_type": sub.product_type,
+            "status": sub.status,
+            "price_inr": float(sub.price_inr),
+            "staff_limit": sub.staff_limit,
+            "branch_limit": sub.branch_limit,
+            "starts_at": sub.starts_at.isoformat() if sub.starts_at else None,
+            "expires_at": sub.expires_at.isoformat() if sub.expires_at else None,
+            "notes": sub.notes,
+        }
+        if sub
+        else None,
+        "pricing": pricing_setting.value_json
+        if pricing_setting
+        else {
+            "one_time_website_inr": settings.ONE_TIME_WEBSITE_PRICE_INR,
+            "monthly_subscription_inr": settings.MONTHLY_SUBSCRIPTION_PRICE_INR,
+            "additional_branch_inr": settings.ADDITIONAL_BRANCH_PRICE_INR,
+            "default_staff_limit": settings.DEFAULT_STAFF_LIMIT,
+        },
+        "payment_instructions": pay_setting.value_json
+        if pay_setting
+        else {
+            "provider": "manual_upi",
+            "upi_id": settings.MANUAL_UPI_ID,
+            "payee_name": settings.MANUAL_UPI_PAYEE_NAME,
+            "instructions": "Pay via UPI and submit the UTR reference number below for verification.",
+        },
+        "payments": [
+            {
+                "id": p.id,
+                "product_type": p.product_type,
+                "provider": p.provider,
+                "amount_inr": float(p.amount_inr),
+                "reference_id": p.reference_id,
+                "payer_note": p.payer_note,
+                "status": p.status,
+                "admin_notes": p.admin_notes,
+                "verified_at": p.verified_at.isoformat() if p.verified_at else None,
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in payments
+        ],
+    }
+
+
+@router.post("/payment-intent")
+def create_payment_intent(
+    product_type: str = ProductType.MONTHLY_SUBSCRIPTION.value,
+    ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
+    db: Session = Depends(get_db),
+):
+    amount = _product_price(db, product_type)
+    provider = get_payment_provider()
+    try:
+        intent = provider.create_intent(amount_inr=amount, description=product_type.replace("_", " "))
+        return intent.__dict__
+    except (RuntimeError, NotImplementedError) as exc:
+        raise HTTPException(status_code=501, detail=str(exc))
+
+
+@router.post("/payments", status_code=status.HTTP_201_CREATED)
+def submit_manual_payment(
+    payload: PaymentSubmitIn,
+    ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
+    db: Session = Depends(get_db),
+):
+    valid_types = {
+        ProductType.MONTHLY_SUBSCRIPTION.value,
+        ProductType.ONE_TIME_WEBSITE.value,
+        ProductType.ADDITIONAL_BRANCH.value,
+    }
+    if payload.product_type not in valid_types:
+        raise HTTPException(status_code=400, detail="Invalid product_type.")
+
+    sub = (
+        db.query(Subscription)
+        .filter(Subscription.company_id == ctx.company_id)
+        .order_by(Subscription.created_at.desc())
+        .first()
+    )
+    amount = _product_price(db, payload.product_type)
+    payment = Payment(
+        company_id=ctx.company_id,
+        subscription_id=sub.id if sub else None,
+        product_type=payload.product_type,
+        provider="manual_upi",
+        amount_inr=amount,
+        reference_id=payload.reference_id.strip(),
+        payer_note=payload.payer_note.strip(),
+        status=PaymentStatus.PENDING.value,
+    )
+    db.add(payment)
+    db.flush()
+    log_audit(
+        db,
+        action="payment_reference_submitted",
+        entity_type="payment",
+        entity_id=payment.id,
+        actor=ctx.user,
+        details={"product_type": payload.product_type, "reference_id": payment.reference_id, "amount_inr": float(amount)},
+    )
+    db.commit()
+    return {
+        "id": payment.id,
+        "status": payment.status,
+        "amount_inr": float(payment.amount_inr),
+        "reference_id": payment.reference_id,
+        "message": "Payment reference submitted. Awaiting PharmaWeb admin verification.",
+    }
+
+
+@router.get("/tickets")
+def list_tickets(
+    ctx: TenantContext = Depends(require_tenant_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(SupportTicket)
+        .filter(SupportTicket.company_id == ctx.company_id)
+        .order_by(SupportTicket.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": t.id,
+            "subject": t.subject,
+            "message": t.message,
+            "priority": t.priority,
+            "status": t.status,
+            "admin_reply": t.admin_reply,
+            "created_at": t.created_at.isoformat(),
+        }
+        for t in rows
+    ]
+
+
+@router.post("/tickets", status_code=status.HTTP_201_CREATED)
+def create_ticket(
+    payload: SupportTicketIn,
+    ctx: TenantContext = Depends(require_tenant_user),
+    db: Session = Depends(get_db),
+):
+    ticket = SupportTicket(
+        company_id=ctx.company_id,
+        created_by_id=ctx.user.id,
+        subject=payload.subject.strip(),
+        message=payload.message.strip(),
+        priority=payload.priority,
+        status="open",
+    )
+    db.add(ticket)
+    db.flush()
+    log_audit(
+        db,
+        action="support_ticket_created",
+        entity_type="support_ticket",
+        entity_id=ticket.id,
+        actor=ctx.user,
+        details={"subject": ticket.subject},
+    )
+    db.commit()
+    return {"id": ticket.id, "status": ticket.status}
