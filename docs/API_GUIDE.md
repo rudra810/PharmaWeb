@@ -15,7 +15,8 @@ Every tenant-scoped query derives `company_id` and `branch_id` strictly from the
 - `POST /auth/login` — Authenticate and receive JWT access + refresh tokens.
 - `POST /auth/refresh` — Rotate access token using refresh token.
 - `GET /auth/me` — Fetch current user, company, branch, and subscription summary.
-- `POST /auth/change-password` — Update account password.
+- `POST /auth/change-password` — Update account password and revoke existing JWTs.
+- `POST /auth/logout` — Increment `token_version` to revoke all active JWTs immediately.
 
 ### Pharmacy & Compliance
 - `GET /pharmacy/overview` — Dashboard KPIs, 7-day sales trend, recent invoices/purchases, website & compliance status.
@@ -62,12 +63,24 @@ Every tenant-scoped query derives `company_id` and `branch_id` strictly from the
 - `POST /subscriptions/payments` — Submit manual UPI UTR reference.
 - `GET / POST /subscriptions/tickets`
 
-### Super-Admin Portal (`super_admin` role only)
-- `GET /admin/overview` — Tenant counts, MRR, pending queues.
-- `GET /admin/tenants`, `PATCH /admin/tenants/{id}/status`
-- `PATCH /admin/subscriptions/{id}`
+### Platform SaaS Billing & Razorpay (`/api/billing/*`)
+These routes are mounted at `/api/billing/*` (separate from pharmacy-to-patient POS billing at `/api/v1/billing/*`).
+- `GET /api/billing/status` — Entitlements, 6-state `payment_state`, pricing, and latest payment.
+- `GET /api/billing/history` — Tenant payment attempts and PharmaWeb SaaS invoices.
+- `POST /api/billing/create-order` — Backend determines payable amount and creates a Razorpay Order.
+- `POST /api/billing/verify-payment` — HMAC signature verification, atomic activation, and invoice generation.
+- `POST /api/billing/webhook` — Raw-body HMAC-verified, idempotent Razorpay webhook receiver.
+- `POST /api/billing/reconcile/{payment_id}` — Reconcile pending/uncertain order with Razorpay API.
+- `GET /api/billing/invoices`, `GET /api/billing/invoices/{id}/pdf`, `POST /api/billing/invoices/{payment_id}/retry`.
+
+### Super-Admin Portal (`super_admin` role only, `/api/v1/admin/*`)
+- `GET /admin/overview?days=` — Live DB KPIs (16 metrics), conversion rate, and 14-day revenue/registration trend.
+- `GET /admin/tenants`, `GET / PATCH /admin/tenants/{id}`, `PATCH /admin/tenants/{id}/status`
+- `GET /admin/subscriptions`, `PATCH /admin/subscriptions/{id}` (mandatory audit `reason`)
 - `GET /admin/licences`, `GET /admin/licences/{id}/document`, `PATCH /admin/licences/{id}`
-- `GET /admin/payments`, `PATCH /admin/payments/{id}` — Verifying activates/extends subscriptions.
-- `GET /admin/tickets`, `PATCH /admin/tickets/{id}`
-- `GET /admin/settings`, `PUT /admin/settings/{key}`
-- `GET /admin/audit-logs`
+- `GET /admin/payments?state=`, `GET /admin/payments/export` (CSV), `PATCH /admin/payments/{id}` (guarded), `POST /admin/payments/{id}/refund`
+- `GET /admin/invoices`, `GET /admin/invoices/{id}/pdf`, `POST /admin/payments/{id}/retry-invoice`
+- `GET /admin/users`, `PATCH /admin/users/{id}`, `POST /admin/users/{id}/reset-password` (revokes old JWTs; never exposes hashes)
+- `GET /admin/tickets`, `PATCH /admin/tickets/{id}` (status, priority, assignment, internal notes, reply)
+- `GET /admin/settings`, `PUT /admin/settings/{key}` (blocks secret key names)
+- `GET /admin/audit-logs?action=&limit=` (read-only, append-only)

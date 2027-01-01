@@ -31,6 +31,7 @@ def create_access_token(
     company_id: str | None = None,
     branch_id: str | None = None,
     expires_minutes: int | None = None,
+    token_version: int = 1,
 ) -> str:
     expire = utcnow() + timedelta(minutes=expires_minutes or settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     payload: dict[str, Any] = {
@@ -38,6 +39,7 @@ def create_access_token(
         "role": role,
         "company_id": company_id,
         "branch_id": branch_id,
+        "ver": token_version,
         "type": "access",
         "iat": int(utcnow().timestamp()),
         "exp": expire,

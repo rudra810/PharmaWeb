@@ -12,6 +12,10 @@ def log_audit(
     actor: User | None = None,
     company_id: str | None = None,
     branch_id: str | None = None,
+    reason: str = "",
+    ip_address: str = "",
+    previous_value: dict | None = None,
+    new_value: dict | None = None,
     details: dict | None = None,
 ) -> AuditLog:
     entry = AuditLog(
@@ -23,6 +27,10 @@ def log_audit(
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
+        reason=(reason or "")[:255],
+        ip_address=(ip_address or "")[:64],
+        previous_value=previous_value or {},
+        new_value=new_value or {},
         details=details or {},
     )
     db.add(entry)

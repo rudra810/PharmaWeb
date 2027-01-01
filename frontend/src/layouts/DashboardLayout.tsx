@@ -59,8 +59,8 @@ export default function DashboardLayout() {
   const hasVerifiedPayment = !!user?.entitlements?.has_verified_payment;
   const features = user?.entitlements?.features || {};
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 

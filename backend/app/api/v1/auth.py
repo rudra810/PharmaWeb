@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -209,6 +209,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         role=user.role_name,
         company_id=user.company_id,
         branch_id=user.branch_id,
+        token_version=user.token_version,
     )
     refresh_token = create_refresh_token(subject=user.id)
     return {
@@ -223,7 +224,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     "/login",
     dependencies=[Depends(rate_limit("auth_login", settings.RATE_LIMIT_AUTH_PER_MINUTE))],
 )
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     email = payload.email.lower().strip()
     user = db.query(User).filter(User.email == email).first()
     if not user or not verify_password(payload.password, user.password_hash):
@@ -245,7 +246,15 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             )
 
     user.last_login_at = utcnow()
-    log_audit(db, action="user_login", entity_type="user", entity_id=user.id, actor=user)
+    client_ip = request.client.host if request.client else ""
+    log_audit(
+        db,
+        action="admin_login" if user.role_name == RoleName.SUPER_ADMIN.value else "user_login",
+        entity_type="user",
+        entity_id=user.id,
+        actor=user,
+        ip_address=client_ip,
+    )
     db.commit()
 
     return {
@@ -254,6 +263,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
             role=user.role_name,
             company_id=user.company_id,
             branch_id=user.branch_id,
+            token_version=user.token_version,
         ),
         "refresh_token": create_refresh_token(subject=user.id),
         "token_type": "bearer",
@@ -278,6 +288,7 @@ def refresh_token(payload: RefreshRequest, db: Session = Depends(get_db)):
             role=user.role_name,
             company_id=user.company_id,
             branch_id=user.branch_id,
+            token_version=user.token_version,
         ),
         "refresh_token": create_refresh_token(subject=user.id),
         "token_type": "bearer",
@@ -298,6 +309,27 @@ def change_password(
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect.")
     user.password_hash = hash_password(payload.new_password)
+    user.token_version = (user.token_version or 1) + 1
     log_audit(db, action="password_changed", entity_type="user", entity_id=user.id, actor=user)
     db.commit()
     return {"message": "Password updated successfully."}
+
+
+@router.post("/logout")
+def logout(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Server-side logout that revokes all existing access tokens for this user."""
+    user.token_version = (user.token_version or 1) + 1
+    log_audit(
+        db,
+        action="user_logout",
+        entity_type="user",
+        entity_id=user.id,
+        actor=user,
+        ip_address=request.client.host if request.client else "",
+    )
+    db.commit()
+    return {"message": "Signed out and session revoked."}

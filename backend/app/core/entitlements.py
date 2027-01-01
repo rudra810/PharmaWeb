@@ -78,21 +78,26 @@ def get_pricing_config(db: Session) -> dict:
 
 def get_company_entitlements(db: Session, company_id: str | None) -> dict:
     pricing = get_pricing_config(db)
+    # SECURITY: A missing company_id MUST NEVER automatically grant Pro access.
     if not company_id:
-        all_features = {**FREE_FEATURES, **BASIC_PAID_FEATURES, **PRO_PAID_FEATURES}
         return {
-            "tier": "pro",
-            "product_type": ProductType.MONTHLY_SUBSCRIPTION.value,
-            "status": SubscriptionStatus.ACTIVE.value,
-            "payment_state": PaymentState.PAYMENT_VERIFIED.value,
-            "has_verified_payment": True,
+            "tier": "locked",
+            "product_type": ProductType.ONE_TIME_WEBSITE.value,
+            "status": SubscriptionStatus.PENDING_PAYMENT.value,
+            "payment_state": PaymentState.UNPAID.value,
+            "has_verified_payment": False,
             "is_expired": False,
             "expires_at": None,
             "activated_at": None,
             "upgrade_price_inr": pricing["monthly_subscription_inr"],
             "one_time_price_inr": pricing["one_time_website_inr"],
-            "features": all_features,
+            "features": {**FREE_FEATURES, **{k: False for k in BASIC_PAID_FEATURES}, **{k: False for k in PRO_PAID_FEATURES}},
         }
+
+    policy_setting = db.get(PlatformSetting, "subscription_policies")
+    policy = policy_setting.value_json if policy_setting and policy_setting.value_json else {}
+    grace_days = int(policy.get("grace_period_days", 0) or 0)
+    allow_trial = bool(policy.get("allow_trial", False))
 
     sub = (
         db.query(Subscription)
@@ -112,7 +117,9 @@ def get_company_entitlements(db: Session, company_id: str | None) -> dict:
     if expires_at and expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
 
-    is_expired = bool(expires_at and expires_at < now)
+    from datetime import timedelta
+    effective_expiry = expires_at + timedelta(days=grace_days) if (expires_at and grace_days > 0) else expires_at
+    is_expired = bool(effective_expiry and effective_expiry < now)
     product_type = sub.product_type if sub else ProductType.ONE_TIME_WEBSITE.value
     sub_status = sub.status if sub else SubscriptionStatus.PENDING_PAYMENT.value
     payment_state = (
@@ -121,17 +128,23 @@ def get_company_entitlements(db: Session, company_id: str | None) -> dict:
         else (latest_payment.payment_state if latest_payment else PaymentState.UNPAID.value)
     )
 
-    # STRICT BUSINESS RULE: NO CONFIRMED PAYMENT = NO ACCESS.
+    # STRICT BUSINESS RULE: NO CONFIRMED PAYMENT = NO ACCESS (unless explicit trial policy enabled).
+    trial_active = (
+        allow_trial
+        and sub is not None
+        and sub_status == SubscriptionStatus.TRIAL.value
+        and not is_expired
+    )
     has_verified_payment = (
         payment_state == PaymentState.PAYMENT_VERIFIED.value
         and sub is not None
         and sub_status == SubscriptionStatus.ACTIVE.value
     )
-    is_basic_unlocked = has_verified_payment and (
+    is_basic_unlocked = (has_verified_payment or trial_active) and (
         product_type == ProductType.ONE_TIME_WEBSITE.value or not is_expired
     )
     is_pro_unlocked = (
-        has_verified_payment
+        (has_verified_payment or trial_active)
         and product_type == ProductType.MONTHLY_SUBSCRIPTION.value
         and not is_expired
     )

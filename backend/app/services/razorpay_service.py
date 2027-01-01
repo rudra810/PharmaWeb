@@ -114,3 +114,32 @@ def verify_webhook_signature(*, raw_body: bytes, signature: str) -> bool:
         return False
     expected = hmac.new(s.RAZORPAY_WEBHOOK_SECRET.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(expected, signature.strip())
+
+
+def initiate_razorpay_refund(*, payment_id: str, amount_paise: int | None = None, notes: dict | None = None) -> dict:
+    """Initiate a full or partial refund through Razorpay Refunds API."""
+    s = get_settings()
+    if not is_razorpay_configured():
+        raise RazorpayNotConfiguredError(
+            "Razorpay credentials are not configured on the server. Cannot initiate online refund."
+        )
+    payload: dict = {"notes": notes or {}}
+    if amount_paise is not None:
+        payload["amount"] = int(amount_paise)
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            resp = client.post(
+                f"{RAZORPAY_API_BASE}/payments/{payment_id}/refund",
+                auth=(s.RAZORPAY_KEY_ID, s.RAZORPAY_KEY_SECRET),
+                json=payload,
+            )
+    except httpx.HTTPError as exc:
+        raise RazorpayGatewayError(f"Unable to reach Razorpay Refunds API: {exc}") from exc
+    if resp.status_code >= 400:
+        detail = resp.text[:250]
+        try:
+            detail = resp.json().get("error", {}).get("description", detail)
+        except Exception:
+            pass
+        raise RazorpayGatewayError(f"Razorpay refund failed: {detail}")
+    return resp.json()

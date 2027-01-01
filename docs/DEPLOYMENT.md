@@ -22,7 +22,16 @@ Copy `.env.example` to `.env` for local runs. Never commit `.env` or real secret
 | `SUPABASE_BUCKET_PRIVATE` | Private bucket (drug licences) | Create as **Private** bucket |
 | `PAYMENT_PROVIDER` | `manual_upi` or `razorpay` | Keep `manual_upi` until keys ready |
 | `MANUAL_UPI_ID` | Your business UPI ID | Required for manual UPI billing |
-| `VITE_API_BASE_URL` | Backend URL + `/api/v1` | Set in Vercel env vars |
+| `RAZORPAY_KEY_ID` | Razorpay Key ID (`rzp_test_...` / `rzp_live_...`) | Required for online checkout |
+| `RAZORPAY_KEY_SECRET` | Razorpay Key Secret (server-only) | Never expose to frontend |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook HMAC secret (server-only) | Required for `/api/billing/webhook` |
+| `PLATFORM_LEGAL_NAME` | Seller legal name for SaaS invoices | Configure before live billing |
+| `PLATFORM_ADDRESS` | Seller address for SaaS invoices | Configure before live billing |
+| `PLATFORM_STATE` | Seller state (determines CGST/SGST vs IGST) | e.g. `Uttar Pradesh` |
+| `PLATFORM_GSTIN` | Seller GSTIN (leave empty if unregistered) | Never invent fake GSTINs |
+| `PLATFORM_GST_RATE` | Seller GST rate (`0.0` if unregistered) | Verify with CA/GST advisor |
+| `PLATFORM_INVOICE_PREFIX` | SaaS invoice series prefix | Default `PW` |
+| `VITE_API_BASE_URL` | `/api/v1` (Vercel Services) or backend URL + `/api/v1` | Set in Vercel env vars |
 
 ## 2. Supabase Configuration (PostgreSQL + Storage)
 
@@ -64,28 +73,39 @@ Copy `.env.example` to `.env` for local runs. Never commit `.env` or real secret
    - `VITE_API_BASE_URL=https://<your-render-app>.onrender.com/api/v1`
 4. `frontend/vercel.json` is preconfigured with SPA rewrites so routes like `/dashboard`, `/admin`, and `/p/pharmacy-name` refresh cleanly.
 
-## 5. Creating the First Production Super Admin
+## 5. Razorpay Test/Live Setup & Webhooks
 
-PharmaWeb intentionally ships **no default production admin password**. After migrating the production database, run a one-time shell command with strong credentials:
+1. Create a Razorpay account and generate API keys in **Test Mode** first.
+2. Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` to your backend environment (never commit them or add them to `VITE_*` variables).
+3. In Razorpay Dashboard → **Webhooks**, register:
+   - **URL:** `https://<your-domain>/api/billing/webhook`
+   - **Secret:** Same value as `RAZORPAY_WEBHOOK_SECRET`
+   - **Events:** `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`
+4. Verify a test payment end-to-end before switching `PAYMENT_PROVIDER=razorpay` and live keys.
+
+## 6. Creating the First Production Super Admin
+
+PharmaWeb intentionally ships **no default production admin password** and has **no public Super Admin registration route**. After migrating the production database, run the dedicated CLI bootstrap script:
 
 ```bash
-SEED_SUPER_ADMIN_EMAIL="admin@yourdomain.com" \
-SEED_SUPER_ADMIN_PASSWORD="<strong-unique-password>" \
-ALLOW_DEMO_SEED=false \
-python -c "
-import os, sys; sys.path.insert(0, 'backend')
-from app.core.database import SessionLocal
-from app.core.security import hash_password
-from app.models import Role, RoleName, User
-from app.services.bootstrap import ensure_system_defaults
-db = SessionLocal(); ensure_system_defaults(db)
-r = db.query(Role).filter_by(name=RoleName.SUPER_ADMIN.value).first()
-db.add(User(role_id=r.id, role_name=r.name, full_name='Platform Admin', email=os.environ['SEED_SUPER_ADMIN_EMAIL'].lower(), password_hash=hash_password(os.environ['SEED_SUPER_ADMIN_PASSWORD'])))
-db.commit(); print('Super admin created securely.')
-"
+cd backend
+SUPER_ADMIN_EMAIL="admin@yourdomain.com" \
+SUPER_ADMIN_PASSWORD="<strong-10+-char-password>" \
+SUPER_ADMIN_NAME="Platform Super Admin" \
+python ../scripts/bootstrap_super_admin.py
 ```
 
-## 6. Backup & Recovery
+On Windows PowerShell:
+
+```powershell
+cd backend
+$env:SUPER_ADMIN_EMAIL="admin@yourdomain.com"
+$env:SUPER_ADMIN_PASSWORD="<strong-10+-char-password>"
+$env:SUPER_ADMIN_NAME="Platform Super Admin"
+.\.venv\Scripts\python.exe ..\scripts\bootstrap_super_admin.py
+```
+
+## 7. Backup & Recovery
 
 - **PostgreSQL:** Enable Supabase daily backups or schedule `pg_dump "$DATABASE_URL" > pharmaweb_$(date +%F).sql`.
 - **Storage:** Regularly mirror the `pharmacy-private-docs` and `pharmacy-public` buckets.

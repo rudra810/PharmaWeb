@@ -53,7 +53,7 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (payload: Record<string, any>) => Promise<AuthUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -113,7 +113,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return data.user;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const token = getToken();
+    if (token) {
+      try {
+        await apiRequest('/auth/logout', { method: 'POST' });
+      } catch {
+        // Proceed with local token cleanup even if the token already expired or network failed.
+      }
+    }
     clearTokens();
     setUser(null);
   };

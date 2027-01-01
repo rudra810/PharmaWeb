@@ -1,8 +1,10 @@
+import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from decimal import Decimal
 
 from app.core.config import get_settings
+from app.services.razorpay_service import create_razorpay_order
 
 
 @dataclass
@@ -40,18 +42,23 @@ class ManualUPIProvider(PaymentProvider):
 
 
 class RazorpayProvider(PaymentProvider):
-    """Interface placeholder for future Razorpay integration. Never fakes live payments."""
+    """Real Razorpay Orders API provider (delegates to razorpay_service)."""
 
     def create_intent(self, amount_inr: Decimal, description: str) -> PaymentIntentResult:
-        settings = get_settings()
-        if not settings.RAZORPAY_KEY_ID or not settings.RAZORPAY_KEY_SECRET:
-            raise RuntimeError(
-                "Razorpay credentials are not configured. Set RAZORPAY_KEY_ID and "
-                "RAZORPAY_KEY_SECRET or switch PAYMENT_PROVIDER=manual_upi."
-            )
-        raise NotImplementedError(
-            "Live Razorpay order creation requires server credentials and webhook setup. "
-            "Use manual_upi for local and initial production billing."
+        amount_paise = int(Decimal(str(amount_inr)) * 100)
+        receipt = f"pw_{uuid.uuid4().hex[:20]}"
+        order = create_razorpay_order(
+            amount_paise=amount_paise,
+            currency="INR",
+            receipt=receipt,
+            notes={"description": description},
+        )
+        return PaymentIntentResult(
+            provider="razorpay",
+            status="order_created",
+            amount_inr=amount_inr,
+            external_order_id=order["id"],
+            instructions="Complete checkout using Razorpay. Access unlocks only after server-side signature verification.",
         )
 
 

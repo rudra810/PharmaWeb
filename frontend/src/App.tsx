@@ -40,6 +40,12 @@ const CustomersPage = lazy(() =>
 const ReportsPage = lazy(() => import('./pages/dashboard/ReportsPage'));
 const StaffManagementPage = lazy(() => import('./pages/dashboard/StaffManagementPage'));
 const SubscriptionPage = lazy(() => import('./pages/dashboard/SubscriptionPage'));
+const PaymentSuccessPage = lazy(() =>
+  import('./pages/dashboard/PaymentResultPages').then((m) => ({ default: m.PaymentSuccessPage }))
+);
+const PaymentFailedPage = lazy(() =>
+  import('./pages/dashboard/PaymentResultPages').then((m) => ({ default: m.PaymentFailedPage }))
+);
 const SettingsPage = lazy(() => import('./pages/dashboard/SettingsPage'));
 
 function RequireAuth({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
@@ -124,6 +130,8 @@ export default function App() {
               <Route path="pharmacy" element={<RequireEntitlement feature="pharmacy_details"><MyPharmacyPage /></RequireEntitlement>} />
               <Route path="stock" element={<RequireEntitlement feature="stock_management"><StockManagementPage /></RequireEntitlement>} />
               <Route path="subscription" element={<SubscriptionPage />} />
+              <Route path="billing/success" element={<PaymentSuccessPage />} />
+              <Route path="billing/failed" element={<PaymentFailedPage />} />
               <Route path="support" element={<SupportPage />} />
               <Route path="settings" element={<SettingsPage />} />
 

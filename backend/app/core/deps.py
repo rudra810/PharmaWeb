@@ -60,6 +60,14 @@ def get_current_user(
             detail="Account not found or deactivated.",
         )
 
+    # Server-side token revocation check (triggered by logout or password reset)
+    token_ver = payload.get("ver")
+    if token_ver is not None and int(token_ver) != int(user.token_version or 1):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked. Please sign in again.",
+        )
+
     if user.role_name != RoleName.SUPER_ADMIN.value and user.company_id:
         company = db.get(Company, user.company_id)
         if not company:

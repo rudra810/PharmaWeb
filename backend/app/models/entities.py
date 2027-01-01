@@ -184,6 +184,7 @@ class User(Base, TimestampMixin):
     phone: Mapped[str] = mapped_column(String(24), default="")
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    token_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     company: Mapped["Company | None"] = relationship(back_populates="users")
@@ -633,6 +634,7 @@ class Subscription(Base, TimestampMixin):
     activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     active_payment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     auto_renew: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str] = mapped_column(Text, default="")
@@ -757,7 +759,9 @@ class SupportTicket(Base, TimestampMixin):
     subject: Mapped[str] = mapped_column(String(180), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     priority: Mapped[str] = mapped_column(String(20), default="normal")
-    status: Mapped[str] = mapped_column(String(24), default="open")
+    status: Mapped[str] = mapped_column(String(24), default="open")  # open | pending | resolved | closed
+    assigned_to_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    internal_notes: Mapped[str] = mapped_column(Text, default="")
     admin_reply: Mapped[str] = mapped_column(Text, default="")
 
 
@@ -784,6 +788,10 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     entity_type: Mapped[str] = mapped_column(String(60), default="")
     entity_id: Mapped[str] = mapped_column(String(60), default="")
+    reason: Mapped[str] = mapped_column(String(255), default="")
+    ip_address: Mapped[str] = mapped_column(String(64), default="")
+    previous_value: Mapped[dict] = mapped_column(JSON, default=dict)
+    new_value: Mapped[dict] = mapped_column(JSON, default=dict)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
