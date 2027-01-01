@@ -9,7 +9,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { SeoHead } from '../components/SeoHead';
 import { Badge, Button, Card, LoadingState, PageHeader } from '../components/ui';
 
-type TabId = 'overview' | 'tenants' | 'licences' | 'payments' | 'tickets' | 'audit';
+type TabId = 'overview' | 'tenants' | 'licences' | 'payments' | 'invoices' | 'tickets' | 'audit';
 
 export default function AdminPortalPage() {
   const { user, logout } = useAuth();
@@ -19,17 +19,19 @@ export default function AdminPortalPage() {
   const [tenants, setTenants] = useState<any[]>([]);
   const [licences, setLicences] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const loadAll = async () => {
     try {
-      const [ov, tn, lc, pm, tk, lg] = await Promise.all([
+      const [ov, tn, lc, pm, inv, tk, lg] = await Promise.all([
         apiRequest('/admin/overview'),
         apiRequest('/admin/tenants'),
         apiRequest('/admin/licences'),
         apiRequest('/admin/payments'),
+        apiRequest('/admin/invoices'),
         apiRequest('/admin/tickets'),
         apiRequest('/admin/audit-logs?limit=80'),
       ]);
@@ -37,6 +39,7 @@ export default function AdminPortalPage() {
       setTenants(tn);
       setLicences(lc);
       setPayments(pm);
+      setInvoices(inv);
       setTickets(tk);
       setLogs(lg);
     } catch (e: any) {
@@ -101,6 +104,7 @@ export default function AdminPortalPage() {
             { id: 'tenants', label: `Pharmacies (${tenants.length})`, icon: Building2 },
             { id: 'licences', label: `Licences (${licences.length})`, icon: FileCheck },
             { id: 'payments', label: `Payments (${payments.length})`, icon: CreditCard },
+            { id: 'invoices', label: `Invoices (${invoices.length})`, icon: FileCheck },
             { id: 'tickets', label: `Support (${tickets.length})`, icon: LifeBuoy },
             { id: 'audit', label: 'Audit Logs', icon: ShieldCheck },
           ].map((t) => (
@@ -200,14 +204,46 @@ export default function AdminPortalPage() {
                       <td className="p-4 text-xs capitalize">{p.product_type.replace(/_/g, ' ')}</td>
                       <td className="p-4 font-mono text-xs">{p.reference_id}</td>
                       <td className="p-4 text-right font-bold tabular-nums">{formatINR(p.amount_inr)}</td>
-                      <td className="p-4"><Badge status={p.status}>{p.status}</Badge></td>
-                      <td className="p-4 text-right space-x-1">
+                      <td className="p-4"><Badge status={p.payment_state === 'PAYMENT_VERIFIED' ? 'active' : p.payment_state === 'PAYMENT_PENDING' ? 'pending' : 'expired'}>{(p.payment_state || p.status).replace(/_/g, ' ')}</Badge></td>
+                      <td className="p-4 text-right space-x-1 whitespace-nowrap">
                         {p.status === 'pending' && (
                           <>
                             <Button size="sm" onClick={() => reviewPayment(p.id, 'verified')}>Verify</Button>
                             <Button size="sm" variant="danger" onClick={() => reviewPayment(p.id, 'rejected')}>Reject</Button>
                           </>
                         )}
+                        {p.payment_state === 'PAYMENT_VERIFIED' && (
+                          <Button size="sm" variant="danger" onClick={() => reviewPayment(p.id, 'refunded')}>Refund</Button>
+                        )}
+                        {p.payment_state === 'PAYMENT_VERIFIED' && p.invoice_status !== 'generated' && (
+                          <Button size="sm" variant="outline" onClick={async () => { await apiRequest(`/admin/payments/${p.id}/retry-invoice`, { method: 'POST' }); toast.success('Invoice generated.'); loadAll(); }}>Retry Inv</Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ) : tab === 'invoices' ? (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr><th className="text-left p-4">Invoice No</th><th className="text-left p-4">Pharmacy</th><th className="text-left p-4">Ref / Payment ID</th><th className="text-right p-4">Total</th><th className="text-left p-4">Status</th><th className="text-right p-4">PDF</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {invoices.length === 0 ? (
+                    <tr><td colSpan={6} className="p-8 text-center text-slate-400 text-xs">No SaaS invoices generated yet.</td></tr>
+                  ) : invoices.map((inv) => (
+                    <tr key={inv.id}>
+                      <td className="p-4 font-mono text-xs font-semibold">{inv.invoice_number}</td>
+                      <td className="p-4 text-xs"><div className="font-semibold">{inv.buyer_name}</div><div className="text-slate-500">{inv.buyer_state}</div></td>
+                      <td className="p-4 font-mono text-xs">{inv.razorpay_payment_id || inv.payment_reference}</td>
+                      <td className="p-4 text-right font-bold tabular-nums">{formatINR(inv.total_amount)}</td>
+                      <td className="p-4"><Badge status={inv.payment_status === 'PAID' ? 'active' : 'expired'}>{inv.payment_status}</Badge></td>
+                      <td className="p-4 text-right">
+                        <Button size="sm" variant="outline" onClick={() => downloadFile(`/admin/invoices/${inv.id}/pdf`, `${inv.invoice_number}.pdf`)}>PDF</Button>
                       </td>
                     </tr>
                   ))}

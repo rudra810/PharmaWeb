@@ -1,7 +1,7 @@
 from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -14,11 +14,13 @@ from app.models import (
     Company,
     DrugLicence,
     Payment,
+    PaymentState,
     PaymentStatus,
     PharmacyBranch,
     PharmacyWebsite,
     PlatformSetting,
     ProductType,
+    SaasInvoice,
     Subscription,
     SubscriptionStatus,
     SupportTicket,
@@ -32,7 +34,13 @@ from app.schemas.common import (
     AdminTenantStatusIn,
     AdminTicketReplyIn,
 )
+from app.services.activation import (
+    activate_verified_payment,
+    mark_payment_failed,
+    revoke_refunded_payment,
+)
 from app.services.audit import log_audit
+from app.services.saas_invoice import generate_saas_invoice_for_payment, render_saas_invoice_pdf
 
 router = APIRouter(prefix="/admin", tags=["Super Admin Portal"])
 
@@ -326,8 +334,14 @@ def list_all_payments(
             "provider": p.provider,
             "amount_inr": float(p.amount_inr),
             "reference_id": p.reference_id,
+            "razorpay_order_id": p.razorpay_order_id,
+            "razorpay_payment_id": p.razorpay_payment_id,
             "payer_note": p.payer_note,
             "status": p.status,
+            "payment_state": p.payment_state,
+            "invoice_id": p.invoice_id,
+            "invoice_status": p.invoice_status,
+            "invoice_error": p.invoice_error,
             "admin_notes": p.admin_notes,
             "verified_at": p.verified_at.isoformat() if p.verified_at else None,
             "created_at": p.created_at.isoformat(),
@@ -343,44 +357,121 @@ def review_payment(
     admin: User = Depends(require_super_admin),
     db: Session = Depends(get_db),
 ):
-    if payload.status not in {PaymentStatus.VERIFIED.value, PaymentStatus.REJECTED.value}:
-        raise HTTPException(status_code=400, detail="Status must be verified or rejected.")
+    if payload.status not in {PaymentStatus.VERIFIED.value, PaymentStatus.REJECTED.value, "refunded"}:
+        raise HTTPException(status_code=400, detail="Status must be verified, rejected, or refunded.")
     payment = db.get(Payment, payment_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found.")
-    payment.status = payload.status
-    payment.admin_notes = payload.admin_notes
-    payment.verified_by_id = admin.id
-    payment.verified_at = utcnow()
 
-    if payload.status == PaymentStatus.VERIFIED.value and payment.subscription_id:
-        sub = db.get(Subscription, payment.subscription_id)
-        if sub:
-            if payment.product_type == ProductType.MONTHLY_SUBSCRIPTION.value:
-                now = utcnow()
-                base = sub.expires_at
-                if base and base.tzinfo is None:
-                    base = base.replace(tzinfo=timezone.utc)
-                start_from = base if (base and base > now) else now
-                sub.product_type = ProductType.MONTHLY_SUBSCRIPTION.value
-                sub.status = SubscriptionStatus.ACTIVE.value
-                sub.expires_at = start_from + timedelta(days=payload.extend_days)
-            elif payment.product_type == ProductType.ONE_TIME_WEBSITE.value:
-                sub.status = SubscriptionStatus.ACTIVE.value
-            elif payment.product_type == ProductType.ADDITIONAL_BRANCH.value:
-                sub.branch_limit += 1
+    invoice = None
+    if payload.status == PaymentStatus.VERIFIED.value:
+        payment, _, invoice = activate_verified_payment(
+            db,
+            payment,
+            actor=admin,
+            extend_days=payload.extend_days,
+            source="admin_manual_verification",
+            notes=payload.admin_notes,
+        )
+    elif payload.status == "refunded":
+        revoke_refunded_payment(
+            db,
+            payment,
+            reason=payload.admin_notes or "Refunded by super admin",
+            actor=admin,
+            source="admin_refund",
+        )
+    else:
+        mark_payment_failed(
+            db,
+            payment,
+            reason=payload.admin_notes or "Rejected by super admin",
+            actor=admin,
+            source="admin_manual_rejection",
+        )
 
+    db.commit()
+    return {
+        "id": payment.id,
+        "status": payment.status,
+        "payment_state": payment.payment_state,
+        "invoice_id": payment.invoice_id,
+        "invoice_status": payment.invoice_status,
+        "invoice_number": invoice.invoice_number if invoice else None,
+    }
+
+
+@router.post("/payments/{payment_id}/retry-invoice")
+def admin_retry_invoice(
+    payment_id: str,
+    admin: User = Depends(require_super_admin),
+    db: Session = Depends(get_db),
+):
+    payment = db.get(Payment, payment_id)
+    if not payment:
+        raise HTTPException(status_code=404, detail="Payment not found.")
+    if payment.payment_state != PaymentState.PAYMENT_VERIFIED.value:
+        raise HTTPException(status_code=400, detail="Invoice can only be generated for verified payments.")
+    inv = generate_saas_invoice_for_payment(db, payment)
     log_audit(
         db,
-        action="admin_payment_reviewed",
-        entity_type="payment",
-        entity_id=payment.id,
+        action="admin_invoice_retried",
+        entity_type="saas_invoice",
+        entity_id=inv.id,
         actor=admin,
         company_id=payment.company_id,
-        details={"status": payload.status, "reference_id": payment.reference_id},
+        details={"invoice_number": inv.invoice_number},
     )
     db.commit()
-    return {"id": payment.id, "status": payment.status}
+    return {"id": inv.id, "invoice_number": inv.invoice_number, "invoice_status": payment.invoice_status}
+
+
+@router.get("/invoices")
+def admin_list_invoices(
+    admin: User = Depends(require_super_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.query(SaasInvoice).order_by(SaasInvoice.issued_at.desc()).all()
+    return [
+        {
+            "id": i.id,
+            "invoice_number": i.invoice_number,
+            "company_id": i.company_id,
+            "buyer_name": i.buyer_name,
+            "buyer_state": i.buyer_state,
+            "buyer_gstin": i.buyer_gstin,
+            "package_description": i.package_description,
+            "tax_mode": i.tax_mode,
+            "taxable_amount": float(i.taxable_amount),
+            "cgst_amount": float(i.cgst_amount),
+            "sgst_amount": float(i.sgst_amount),
+            "igst_amount": float(i.igst_amount),
+            "total_amount": float(i.total_amount),
+            "payment_status": i.payment_status,
+            "payment_reference": i.payment_reference,
+            "razorpay_order_id": i.razorpay_order_id,
+            "razorpay_payment_id": i.razorpay_payment_id,
+            "issued_at": i.issued_at.isoformat(),
+        }
+        for i in rows
+    ]
+
+
+@router.get("/invoices/{invoice_id}/pdf")
+def admin_download_invoice_pdf(
+    invoice_id: str,
+    admin: User = Depends(require_super_admin),
+    db: Session = Depends(get_db),
+):
+    inv = db.get(SaasInvoice, invoice_id)
+    if not inv:
+        raise HTTPException(status_code=404, detail="Invoice not found.")
+    pdf_bytes = render_saas_invoice_pdf(inv)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{inv.invoice_number}.pdf"'},
+    )
 
 
 @router.get("/tickets")

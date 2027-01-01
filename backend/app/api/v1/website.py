@@ -178,7 +178,7 @@ def _get_or_create_website(db: Session, ctx: TenantContext) -> tuple[PharmacyWeb
     return website, branch, company
 
 
-@router.get("/website")
+@router.get("/website", dependencies=[Depends(require_entitlement("website_export"))])
 def get_website_config(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -304,7 +304,7 @@ def publish_stock_snapshot(
     }
 
 
-@router.get("/website/qr.png")
+@router.get("/website/qr.png", dependencies=[Depends(require_entitlement("website_export"))])
 def download_qr_png(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -335,7 +335,7 @@ def download_qr_png(
     )
 
 
-@router.get("/website/export-zip")
+@router.get("/website/export-zip", dependencies=[Depends(require_entitlement("website_export"))])
 def export_static_website_zip(
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
     db: Session = Depends(get_db),

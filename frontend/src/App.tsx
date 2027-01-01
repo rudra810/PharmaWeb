@@ -120,9 +120,9 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route index element={<OverviewPage />} />
-              <Route path="pharmacy" element={<MyPharmacyPage />} />
-              <Route path="stock" element={<StockManagementPage />} />
+              <Route index element={<RequireEntitlement feature="dashboard"><OverviewPage /></RequireEntitlement>} />
+              <Route path="pharmacy" element={<RequireEntitlement feature="pharmacy_details"><MyPharmacyPage /></RequireEntitlement>} />
+              <Route path="stock" element={<RequireEntitlement feature="stock_management"><StockManagementPage /></RequireEntitlement>} />
               <Route path="subscription" element={<SubscriptionPage />} />
               <Route path="support" element={<SupportPage />} />
               <Route path="settings" element={<SettingsPage />} />

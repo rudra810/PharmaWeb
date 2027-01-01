@@ -54,6 +54,15 @@ class PaymentStatus(str, Enum):
     REJECTED = "rejected"
 
 
+class PaymentState(str, Enum):
+    UNPAID = "UNPAID"
+    PAYMENT_PENDING = "PAYMENT_PENDING"
+    PAYMENT_VERIFIED = "PAYMENT_VERIFIED"
+    PAYMENT_FAILED = "PAYMENT_FAILED"
+    REFUNDED = "REFUNDED"
+    PAYMENT_REVIEW_REQUIRED = "PAYMENT_REVIEW_REQUIRED"
+
+
 class TenantStatus(str, Enum):
     PENDING_APPROVAL = "pending_approval"
     ACTIVE = "active"
@@ -612,13 +621,19 @@ class Subscription(Base, TimestampMixin):
         String(40), default=ProductType.MONTHLY_SUBSCRIPTION.value, nullable=False
     )
     status: Mapped[str] = mapped_column(
-        String(30), default=SubscriptionStatus.TRIAL.value, nullable=False
+        String(30), default=SubscriptionStatus.PENDING_PAYMENT.value, nullable=False
+    )
+    payment_state: Mapped[str] = mapped_column(
+        String(32), default=PaymentState.UNPAID.value, nullable=False, index=True
     )
     price_inr: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("499.00"))
     staff_limit: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
     branch_limit: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    active_payment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     auto_renew: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str] = mapped_column(Text, default="")
 
@@ -645,9 +660,90 @@ class Payment(Base, TimestampMixin):
     status: Mapped[str] = mapped_column(
         String(24), default=PaymentStatus.PENDING.value, nullable=False, index=True
     )
+    payment_state: Mapped[str] = mapped_column(
+        String(32), default=PaymentState.PAYMENT_PENDING.value, nullable=False, index=True
+    )
+    razorpay_order_id: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True, index=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True, index=True)
+    razorpay_signature: Mapped[str] = mapped_column(String(255), default="")
+    amount_paise: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    failure_reason: Mapped[str] = mapped_column(String(255), default="")
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    refunded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    invoice_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    invoice_status: Mapped[str] = mapped_column(String(32), default="not_generated", nullable=False)
+    invoice_error: Mapped[str] = mapped_column(String(255), default="")
+    raw_metadata: Mapped[dict] = mapped_column(JSON, default=dict)
     verified_by_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"))
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     admin_notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class PaymentWebhookEvent(Base):
+    __tablename__ = "payment_webhook_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    event_id: Mapped[str] = mapped_column(String(140), unique=True, nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    razorpay_order_id: Mapped[str] = mapped_column(String(100), default="", index=True)
+    razorpay_payment_id: Mapped[str] = mapped_column(String(100), default="")
+    payload_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    processing_status: Mapped[str] = mapped_column(String(32), default="processed", nullable=False)
+    error_message: Mapped[str] = mapped_column(String(255), default="")
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class SaasInvoice(Base, TimestampMixin):
+    __tablename__ = "saas_invoices"
+    __table_args__ = (
+        Index("ix_saas_inv_company", "company_id", "issued_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    invoice_number: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    sequence_number: Mapped[int] = mapped_column(Integer, unique=True, nullable=False)
+    company_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("companies.id", ondelete="CASCADE"), nullable=False
+    )
+    payment_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("payments.id", ondelete="RESTRICT"), unique=True, nullable=False
+    )
+    product_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    package_description: Mapped[str] = mapped_column(String(240), nullable=False)
+
+    # Buyer (pharmacy) snapshot captured at issuance
+    buyer_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    buyer_email: Mapped[str] = mapped_column(String(180), default="")
+    buyer_phone: Mapped[str] = mapped_column(String(30), default="")
+    buyer_address: Mapped[str] = mapped_column(Text, default="")
+    buyer_state: Mapped[str] = mapped_column(String(80), default="")
+    buyer_gstin: Mapped[str] = mapped_column(String(20), default="")
+
+    # Seller (PharmaWeb) snapshot — blank GSTIN if unconfigured; NEVER fabricated
+    seller_name: Mapped[str] = mapped_column(String(200), default="PharmaWeb")
+    seller_address: Mapped[str] = mapped_column(Text, default="")
+    seller_state: Mapped[str] = mapped_column(String(80), default="")
+    seller_gstin: Mapped[str] = mapped_column(String(20), default="")
+
+    tax_mode: Mapped[str] = mapped_column(String(20), default="non_gst", nullable=False)  # non_gst | intra_state | inter_state
+    gst_rate: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("0.00"), nullable=False)
+    taxable_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    cgst_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    sgst_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    igst_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), default="INR", nullable=False)
+
+    payment_status: Mapped[str] = mapped_column(String(32), default="PAID", nullable=False)
+    payment_provider: Mapped[str] = mapped_column(String(30), default="razorpay", nullable=False)
+    razorpay_order_id: Mapped[str] = mapped_column(String(100), default="")
+    razorpay_payment_id: Mapped[str] = mapped_column(String(100), default="")
+    payment_reference: Mapped[str] = mapped_column(String(120), default="")
+    issued_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
 
 
 class SupportTicket(Base, TimestampMixin):

@@ -7,11 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import TenantContext, require_tenant_user
+from app.core.entitlements import require_entitlement
 from app.models import InventoryTransaction, Medicine, MedicineBatch
 from app.schemas.common import SimpleStockCreateIn, SimpleStockUpdateIn
 from app.services.audit import log_audit
 
-router = APIRouter(prefix="/stock", tags=["Stock Management (Basic & Pro)"])
+router = APIRouter(
+    prefix="/stock",
+    tags=["Stock Management (Basic & Pro)"],
+    dependencies=[Depends(require_entitlement("stock_management"))],
+)
 
 
 def _serialize_stock_item(batch: MedicineBatch) -> dict:

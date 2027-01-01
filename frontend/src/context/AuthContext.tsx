@@ -34,11 +34,14 @@ export interface AuthUser {
     expires_at: string | null;
   } | null;
   entitlements?: {
-    tier: 'basic' | 'pro';
+    tier: 'locked' | 'basic' | 'pro';
     product_type: string;
     status: string;
+    payment_state?: string;
+    has_verified_payment?: boolean;
     is_expired: boolean;
     expires_at: string | null;
+    activated_at?: string | null;
     upgrade_price_inr: number;
     one_time_price_inr: number;
     features: Record<string, boolean>;

@@ -46,11 +46,11 @@ describe('PharmaWeb Frontend', () => {
     expect(screen.getByText('₹499 / month')).toBeInTheDocument();
   });
 
-  it('renders upgrade screen for locked ERP module', () => {
+  it('renders strict payment-required lock screen when user has no verified payment', () => {
     wrap(<UpgradeModuleScreen feature="pos_billing" />);
     expect(screen.getByText('GST Billing / POS')).toBeInTheDocument();
-    expect(screen.getByText('Upgrade to Unlock')).toBeInTheDocument();
-    expect(screen.getByText('₹499')).toBeInTheDocument();
+    expect(screen.getByText(/Payment Required/i)).toBeInTheDocument();
+    expect(screen.getByText('Complete Payment')).toBeInTheDocument();
   });
 
   it('renders dedicated SEO solution page with comparison table and FAQs', () => {

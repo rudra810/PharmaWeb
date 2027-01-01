@@ -91,25 +91,52 @@ const MODULE_INFO: Record<string, { title: string; summary: string; benefits: st
 
 export function UpgradeModuleScreen({ feature }: { feature: string }) {
   const { user } = useAuth();
+  const hasVerifiedPayment = !!user?.entitlements?.has_verified_payment;
+  const paymentState = user?.entitlements?.payment_state || 'UNPAID';
   const info = MODULE_INFO[feature] || {
-    title: 'Advanced Module',
-    summary: 'This module is part of the PharmaWeb Subscription plan.',
-    benefits: ['Unlock all pharmacy ERP workflows', 'Managed updates and support'],
+    title:
+      feature === 'dashboard'
+        ? 'Pharmacy Dashboard'
+        : feature === 'pharmacy_details'
+        ? 'Pharmacy Details & Compliance'
+        : feature === 'stock_management'
+        ? 'Stock Management'
+        : 'Advanced Module',
+    summary: !hasVerifiedPayment
+      ? 'Complete verified payment to activate your PharmaWeb pharmacy package and unlock access.'
+      : 'This module is part of the PharmaWeb Subscription plan.',
+    benefits: !hasVerifiedPayment
+      ? [
+          'Pharmacy Details & drug licence compliance form',
+          'Single-page Stock Management with expiry alerts & history',
+          'Static website source ZIP & QR code export',
+        ]
+      : ['Unlock all pharmacy ERP workflows', 'Managed updates and support'],
   };
-  const priceInr = user?.entitlements?.upgrade_price_inr ?? 499;
+  const priceInr = !hasVerifiedPayment
+    ? user?.entitlements?.one_time_price_inr ?? 3000
+    : user?.entitlements?.upgrade_price_inr ?? 499;
   const slug = user?.branch?.slug || 'pharmacy';
 
   return (
     <div className="max-w-2xl mx-auto py-8">
       <Card className="p-8 space-y-6">
         <div className="flex items-start gap-4">
-          <div className="h-11 w-11 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
             <Lock className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Available with Monthly Subscription</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">
+              {!hasVerifiedPayment
+                ? `Payment Required • ${paymentState.replace(/_/g, ' ')}`
+                : 'Available with Monthly Subscription'}
+            </p>
             <h1 className="text-2xl font-bold text-slate-900 mt-0.5">{info.title}</h1>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">{info.summary}</p>
+            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+              {!hasVerifiedPayment
+                ? 'Access to paid features is locked until your payment is confirmed and verified by the backend.'
+                : info.summary}
+            </p>
           </div>
         </div>
 
@@ -127,24 +154,31 @@ export function UpgradeModuleScreen({ feature }: { feature: string }) {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-100">
           <div>
-            <p className="text-xs text-slate-500">PharmaWeb Subscription</p>
+            <p className="text-xs text-slate-500">
+              {!hasVerifiedPayment ? 'One-Time Package starts at' : 'PharmaWeb Subscription'}
+            </p>
             <p className="text-2xl font-bold text-brand-900 tabular-nums">
-              ₹{priceInr}<span className="text-sm font-normal text-slate-500"> / month</span>
+              ₹{priceInr}
+              <span className="text-sm font-normal text-slate-500">
+                {!hasVerifiedPayment ? ' one-time' : ' / month'}
+              </span>
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             <Link to="/dashboard/subscription">
               <Button>
-                Upgrade to Unlock <ArrowRight className="h-4 w-4" />
+                {!hasVerifiedPayment ? 'Complete Payment' : 'Upgrade to Unlock'} <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
-            <Link to="/dashboard">
-              <Button variant="outline">Back to Dashboard</Button>
-            </Link>
+            {hasVerifiedPayment && (
+              <Link to="/dashboard">
+                <Button variant="outline">Back to Dashboard</Button>
+              </Link>
+            )}
           </div>
         </div>
 
-        {feature === 'website_management' && (
+        {feature === 'website_management' && hasVerifiedPayment && (
           <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
             <span>On the One-Time Package, you can still download your static website ZIP and QR code anytime.</span>
             <div className="flex gap-2 shrink-0">

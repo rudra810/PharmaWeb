@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.v1 import admin, auth, billing, billing_plans, inventory, operations, pharmacy, seo, stock, website
+from app.api.v1 import admin, auth, billing, billing_plans, inventory, operations, pharmacy, saas_billing, seo, stock, website
 from app.core.config import get_settings
 from app.core.database import Base, SessionLocal, engine
 from app.services.bootstrap import ensure_system_defaults
@@ -64,6 +64,7 @@ app.include_router(operations.router, prefix=api_prefix)
 app.include_router(website.router, prefix=api_prefix)
 app.include_router(billing_plans.router, prefix=api_prefix)
 app.include_router(admin.router, prefix=api_prefix)
+app.include_router(saas_billing.router)
 app.include_router(seo.router)
 
 

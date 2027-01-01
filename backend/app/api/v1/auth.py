@@ -18,6 +18,7 @@ from app.core.security import (
 )
 from app.models import (
     Company,
+    PaymentState,
     PharmacyBranch,
     PharmacyWebsite,
     ProductType,
@@ -179,15 +180,14 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     sub = Subscription(
         company_id=company.id,
         product_type=payload.product_type,
-        status=SubscriptionStatus.TRIAL.value
-        if payload.product_type == ProductType.MONTHLY_SUBSCRIPTION.value
-        else SubscriptionStatus.PENDING_PAYMENT.value,
+        status=SubscriptionStatus.PENDING_PAYMENT.value,
+        payment_state=PaymentState.UNPAID.value,
         price_inr=price,
         staff_limit=settings.DEFAULT_STAFF_LIMIT,
         branch_limit=1,
         starts_at=utcnow(),
         expires_at=None,
-        notes="Initial registration plan",
+        notes="Awaiting verified payment to activate package",
     )
     db.add(sub)
 

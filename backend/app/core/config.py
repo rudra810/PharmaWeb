@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = ""
     RAZORPAY_WEBHOOK_SECRET: str = ""
 
+    # Optional PharmaWeb seller invoice details (leave GSTIN blank if not GST-registered — NEVER invent fake GSTINs)
+    PLATFORM_LEGAL_NAME: str = "PharmaWeb"
+    PLATFORM_ADDRESS: str = ""
+    PLATFORM_STATE: str = "Uttar Pradesh"
+    PLATFORM_GSTIN: str = ""
+    PLATFORM_GST_RATE: float = 0.0  # Set to 18.0 only if GST-registered; 0.0 issues non-GST receipt/invoice
+    PLATFORM_INVOICE_PREFIX: str = "PW"
+    ALLOW_UNPAID_REGISTRATION: bool = True
+
     ONE_TIME_WEBSITE_PRICE_INR: int = 3000
     MONTHLY_SUBSCRIPTION_PRICE_INR: int = 499
     ADDITIONAL_BRANCH_PRICE_INR: int = 299

@@ -9,16 +9,19 @@ from app.core.deps import TenantContext, require_roles, require_tenant_user
 from app.core.entitlements import get_company_entitlements
 from app.models import (
     Payment,
+    PaymentState,
     PaymentStatus,
     PlatformSetting,
     ProductType,
     RoleName,
+    SaasInvoice,
     Subscription,
     SupportTicket,
 )
 from app.schemas.common import PaymentSubmitIn, SupportTicketIn
 from app.services.audit import log_audit
 from app.services.payments import get_payment_provider
+from app.services.razorpay_service import is_razorpay_configured
 
 router = APIRouter(prefix="/subscriptions", tags=["Subscriptions, Payments & Support"])
 settings = get_settings()
@@ -54,15 +57,26 @@ def get_subscription_overview(
     pay_setting = db.get(PlatformSetting, "payment_instructions")
     pricing_setting = db.get(PlatformSetting, "pricing")
 
+    invoices = (
+        db.query(SaasInvoice)
+        .filter(SaasInvoice.company_id == ctx.company_id)
+        .order_by(SaasInvoice.issued_at.desc())
+        .all()
+    )
+
     return {
+        "razorpay_configured": is_razorpay_configured(),
+        "razorpay_key_id": settings.RAZORPAY_KEY_ID if is_razorpay_configured() else None,
         "subscription": {
             "id": sub.id,
             "product_type": sub.product_type,
             "status": sub.status,
+            "payment_state": sub.payment_state,
             "price_inr": float(sub.price_inr),
             "staff_limit": sub.staff_limit,
             "branch_limit": sub.branch_limit,
             "starts_at": sub.starts_at.isoformat() if sub.starts_at else None,
+            "activated_at": sub.activated_at.isoformat() if sub.activated_at else None,
             "expires_at": sub.expires_at.isoformat() if sub.expires_at else None,
             "notes": sub.notes,
         }
@@ -92,13 +106,34 @@ def get_subscription_overview(
                 "provider": p.provider,
                 "amount_inr": float(p.amount_inr),
                 "reference_id": p.reference_id,
+                "razorpay_order_id": p.razorpay_order_id,
+                "razorpay_payment_id": p.razorpay_payment_id,
                 "payer_note": p.payer_note,
                 "status": p.status,
+                "payment_state": p.payment_state,
+                "failure_reason": p.failure_reason,
+                "invoice_id": p.invoice_id,
+                "invoice_status": p.invoice_status,
+                "invoice_error": p.invoice_error,
                 "admin_notes": p.admin_notes,
                 "verified_at": p.verified_at.isoformat() if p.verified_at else None,
                 "created_at": p.created_at.isoformat(),
             }
             for p in payments
+        ],
+        "invoices": [
+            {
+                "id": inv.id,
+                "invoice_number": inv.invoice_number,
+                "payment_id": inv.payment_id,
+                "package_description": inv.package_description,
+                "total_amount": float(inv.total_amount),
+                "tax_mode": inv.tax_mode,
+                "payment_status": inv.payment_status,
+                "payment_reference": inv.payment_reference,
+                "issued_at": inv.issued_at.isoformat(),
+            }
+            for inv in invoices
         ],
     }
 
@@ -145,10 +180,14 @@ def submit_manual_payment(
         product_type=payload.product_type,
         provider="manual_upi",
         amount_inr=amount,
+        amount_paise=int(amount * 100),
         reference_id=payload.reference_id.strip(),
         payer_note=payload.payer_note.strip(),
         status=PaymentStatus.PENDING.value,
+        payment_state=PaymentState.PAYMENT_PENDING.value,
     )
+    if sub and sub.payment_state in {PaymentState.UNPAID.value, PaymentState.PAYMENT_FAILED.value}:
+        sub.payment_state = PaymentState.PAYMENT_PENDING.value
     db.add(payment)
     db.flush()
     log_audit(

@@ -51,7 +51,7 @@ def _get_branch(db: Session, ctx: TenantContext) -> PharmacyBranch:
     return branch
 
 
-@router.get("/overview")
+@router.get("/overview", dependencies=[Depends(require_entitlement("dashboard"))])
 def dashboard_overview(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -218,7 +218,7 @@ def dashboard_overview(
     }
 
 
-@router.get("/profile")
+@router.get("/profile", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def get_profile(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -267,7 +267,7 @@ def get_profile(
     }
 
 
-@router.put("/profile")
+@router.put("/profile", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def update_profile(
     payload: BranchUpdate,
     ctx: TenantContext = Depends(
@@ -302,7 +302,7 @@ def update_profile(
 
 
 # --- Drug Licences ---
-@router.get("/licences")
+@router.get("/licences", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def list_licences(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -333,7 +333,7 @@ def list_licences(
     ]
 
 
-@router.post("/licences", status_code=status.HTTP_201_CREATED)
+@router.post("/licences", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def create_licence(
     payload: DrugLicenceIn,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
@@ -359,7 +359,7 @@ def create_licence(
     return {"id": lic.id, "licence_number": lic.licence_number, "verification_status": lic.verification_status}
 
 
-@router.put("/licences/{licence_id}")
+@router.put("/licences/{licence_id}", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def update_licence(
     licence_id: str,
     payload: DrugLicenceIn,
@@ -388,7 +388,7 @@ def update_licence(
     return {"message": "Licence updated.", "id": lic.id}
 
 
-@router.delete("/licences/{licence_id}")
+@router.delete("/licences/{licence_id}", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def delete_licence(
     licence_id: str,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
@@ -414,7 +414,7 @@ def delete_licence(
     return {"message": "Licence deleted."}
 
 
-@router.post("/licences/{licence_id}/document")
+@router.post("/licences/{licence_id}/document", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 async def upload_licence_document(
     licence_id: str,
     file: UploadFile = File(...),
@@ -445,7 +445,7 @@ async def upload_licence_document(
     return {"message": "Private licence document uploaded.", "filename": lic.document_filename}
 
 
-@router.get("/licences/{licence_id}/document")
+@router.get("/licences/{licence_id}/document", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def download_licence_document(
     licence_id: str,
     ctx: TenantContext = Depends(require_tenant_user),
@@ -468,7 +468,7 @@ def download_licence_document(
 
 
 # --- Registered Pharmacists ---
-@router.get("/pharmacists")
+@router.get("/pharmacists", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def list_pharmacists(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -500,7 +500,7 @@ def list_pharmacists(
     ]
 
 
-@router.post("/pharmacists", status_code=status.HTTP_201_CREATED)
+@router.post("/pharmacists", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def create_pharmacist(
     payload: PharmacistIn,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),
@@ -526,7 +526,7 @@ def create_pharmacist(
     return {"id": pharm.id, "full_name": pharm.full_name, "registration_number": pharm.registration_number}
 
 
-@router.put("/pharmacists/{pharmacist_id}")
+@router.put("/pharmacists/{pharmacist_id}", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def update_pharmacist(
     pharmacist_id: str,
     payload: PharmacistIn,
@@ -557,7 +557,7 @@ def update_pharmacist(
     return {"message": "Pharmacist updated.", "id": pharm.id}
 
 
-@router.delete("/pharmacists/{pharmacist_id}")
+@router.delete("/pharmacists/{pharmacist_id}", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def delete_pharmacist(
     pharmacist_id: str,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
@@ -586,7 +586,7 @@ def delete_pharmacist(
     return {"message": "Pharmacist deleted."}
 
 
-@router.post("/pharmacists/{pharmacist_id}/photo")
+@router.post("/pharmacists/{pharmacist_id}/photo", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 async def upload_pharmacist_photo(
     pharmacist_id: str,
     file: UploadFile = File(...),
@@ -618,7 +618,7 @@ async def upload_pharmacist_photo(
 
 
 # --- Compliance ---
-@router.get("/compliance")
+@router.get("/compliance", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def get_compliance(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
@@ -769,7 +769,7 @@ def update_staff(
     return {"message": "Staff member updated."}
 
 
-@router.get("/audit-logs")
+@router.get("/audit-logs", dependencies=[Depends(require_entitlement("pharmacy_details"))])
 def tenant_audit_logs(
     limit: int = 50,
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER, RoleName.PHARMACIST)),

@@ -88,6 +88,28 @@ def _auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
+def _activate_via_admin(client: TestClient, owner_token: str, product_type: str = "monthly_subscription"):
+    """Submit a manual UPI reference and verify via super-admin (NO free bypass)."""
+    pay = client.post(
+        "/api/v1/subscriptions/payments",
+        headers=_auth(owner_token),
+        json={"product_type": product_type, "reference_id": f"UTR{id(owner_token)}99"},
+    )
+    assert pay.status_code == 201, pay.text
+    sa_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "superadmin@test.example.com", "password": "SuperAdminTest@123"},
+    )
+    assert sa_login.status_code == 200, sa_login.text
+    sa_token = sa_login.json()["access_token"]
+    ver = client.patch(
+        f"/api/v1/admin/payments/{pay.json()['id']}",
+        headers=_auth(sa_token),
+        json={"status": "verified", "extend_days": 30, "admin_notes": "Test verified"},
+    )
+    assert ver.status_code == 200, ver.text
+
+
 def test_health_and_public_pricing(test_env: TestClient):
     h = test_env.get("/health")
     assert h.status_code == 200
@@ -129,9 +151,11 @@ def test_gst_calculations():
 
 
 def test_end_to_end_pharmacy_workflow_and_tenant_isolation(test_env: TestClient):
-    # Register two separate pharmacies
+    # Register two separate pharmacies & verify payments (strict payment enforcement)
     token_a, user_a = _register_pharmacy(test_env, "Alpha Care Pharmacy", "alpha@test.example.com")
     token_b, user_b = _register_pharmacy(test_env, "Beta Health Chemist", "beta@test.example.com", "monthly_subscription")
+    _activate_via_admin(test_env, token_a, "monthly_subscription")
+    _activate_via_admin(test_env, token_b, "monthly_subscription")
 
     # Wrong password rejected
     bad_login = test_env.post("/api/v1/auth/login", json={"email": "alpha@test.example.com", "password": "wrong"})
@@ -331,6 +355,38 @@ def test_end_to_end_pharmacy_workflow_and_tenant_isolation(test_env: TestClient)
 
 def test_staff_limit_and_subscription_payment_flow(test_env: TestClient):
     token_a, _ = _register_pharmacy(test_env, "Staff Test Pharmacy", "stafftest@test.example.com")
+    # Before payment, staff creation must be blocked
+    assert (
+        test_env.post(
+            "/api/v1/pharmacy/staff",
+            headers=_auth(token_a),
+            json={"full_name": "Blocked", "email": "blk@test.example.com", "role_name": "pharmacy_staff", "password": "Password@123"},
+        ).status_code
+        == 403
+    )
+    # Submit manual UPI payment reference & verify via super admin
+    pay = test_env.post(
+        "/api/v1/subscriptions/payments",
+        headers=_auth(token_a),
+        json={"product_type": "monthly_subscription", "reference_id": "UTR1234567890", "payer_note": "Paid via PhonePe"},
+    )
+    assert pay.status_code == 201
+    pay_id = pay.json()["id"]
+
+    sa_login = test_env.post("/api/v1/auth/login", json={"email": "superadmin@test.example.com", "password": "SuperAdminTest@123"})
+    assert sa_login.status_code == 200
+    sa_token = sa_login.json()["access_token"]
+
+    verify = test_env.patch(
+        f"/api/v1/admin/payments/{pay_id}",
+        headers=_auth(sa_token),
+        json={"status": "verified", "extend_days": 30, "admin_notes": "Confirmed"},
+    )
+    assert verify.status_code == 200
+
+    sub = test_env.get("/api/v1/subscriptions/current", headers=_auth(token_a)).json()["subscription"]
+    assert sub["status"] == "active"
+    assert sub["expires_at"] is not None
 
     # Base plan includes up to 3 staff accounts
     for i in range(3):
@@ -350,40 +406,21 @@ def test_staff_limit_and_subscription_payment_flow(test_env: TestClient):
     assert fourth.status_code == 400
     assert "limit" in fourth.json()["detail"].lower()
 
-    # Submit manual UPI payment reference
-    pay = test_env.post(
-        "/api/v1/subscriptions/payments",
-        headers=_auth(token_a),
-        json={"product_type": "monthly_subscription", "reference_id": "UTR1234567890", "payer_note": "Paid via PhonePe"},
-    )
-    assert pay.status_code == 201
-    pay_id = pay.json()["id"]
-
-    # Super admin verifies payment -> activates subscription
-    sa_login = test_env.post("/api/v1/auth/login", json={"email": "superadmin@test.example.com", "password": "SuperAdminTest@123"})
-    assert sa_login.status_code == 200
-    sa_token = sa_login.json()["access_token"]
-
-    verify = test_env.patch(
-        f"/api/v1/admin/payments/{pay_id}",
-        headers=_auth(sa_token),
-        json={"status": "verified", "extend_days": 30, "admin_notes": "Confirmed"},
-    )
-    assert verify.status_code == 200
-
-    sub = test_env.get("/api/v1/subscriptions/current", headers=_auth(token_a)).json()["subscription"]
-    assert sub["status"] == "active"
-    assert sub["expires_at"] is not None
-
 
 def test_one_time_basic_entitlements_stock_and_upgrade(test_env: TestClient):
     token_basic, user_basic = _register_pharmacy(
         test_env, "Basic Care Pharmacy", "basic@example.com", "one_time_website"
     )
-    assert user_basic["entitlements"]["tier"] == "basic"
-    assert user_basic["entitlements"]["features"]["stock_management"] is True
-    assert user_basic["entitlements"]["features"]["pos_billing"] is False
-    assert user_basic["entitlements"]["features"]["inventory_erp"] is False
+    assert user_basic["entitlements"]["tier"] == "locked"
+    assert user_basic["entitlements"]["payment_state"] == "UNPAID"
+    assert user_basic["entitlements"]["features"]["stock_management"] is False
+    # Activate One-Time Package via verified payment before testing Basic features
+    _activate_via_admin(test_env, token_basic, "one_time_website")
+    me_basic = test_env.get("/api/v1/auth/me", headers=_auth(token_basic)).json()
+    assert me_basic["entitlements"]["tier"] == "basic"
+    assert me_basic["entitlements"]["features"]["stock_management"] is True
+    assert me_basic["entitlements"]["features"]["pos_billing"] is False
+    assert me_basic["entitlements"]["features"]["inventory_erp"] is False
 
     # Basic user CAN update structured compliance details (PAN, business type, retail/wholesale)
     prof = test_env.put(
@@ -474,8 +511,9 @@ def test_one_time_basic_entitlements_stock_and_upgrade(test_env: TestClient):
 
     assert test_env.put("/api/v1/website", headers=_auth(token_basic), json={"theme": "clean_minimal"}).status_code == 403
 
-    # Tenant isolation on /stock: another pharmacy cannot edit Basic's stock entry
+    # Tenant isolation on /stock: another paid pharmacy cannot edit Basic's stock entry
     token_other, _ = _register_pharmacy(test_env, "Other Basic Store", "otherbasic@example.com", "one_time_website")
+    _activate_via_admin(test_env, token_other, "one_time_website")
     assert test_env.get("/api/v1/stock", headers=_auth(token_other)).json()["items"] == []
     assert test_env.put(f"/api/v1/stock/{stock_id}", headers=_auth(token_other), json={"quantity": 1}).status_code == 404
 

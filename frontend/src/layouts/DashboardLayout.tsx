@@ -29,11 +29,11 @@ import { useAuth } from '../context/AuthContext';
 import { roleLabel } from '../lib/format';
 
 const BASIC_NAV = [
-  { to: '/dashboard', label: 'Dashboard', icon: Home, end: true },
-  { to: '/dashboard/pharmacy', label: 'Pharmacy Details', icon: ClipboardCheck },
-  { to: '/dashboard/stock', label: 'Stock Management', icon: Package },
-  { to: '/dashboard/subscription', label: 'Subscription & Payments', icon: CreditCard },
-  { to: '/dashboard/support', label: 'Support', icon: LifeBuoy },
+  { to: '/dashboard', label: 'Dashboard', icon: Home, end: true, feature: 'dashboard' },
+  { to: '/dashboard/pharmacy', label: 'Pharmacy Details', icon: ClipboardCheck, feature: 'pharmacy_details' },
+  { to: '/dashboard/stock', label: 'Stock Management', icon: Package, feature: 'stock_management' },
+  { to: '/dashboard/subscription', label: 'Subscription & Payments', icon: CreditCard, feature: 'subscription_payments' },
+  { to: '/dashboard/support', label: 'Support', icon: LifeBuoy, feature: 'support' },
 ];
 
 const ADVANCED_NAV = [
@@ -56,6 +56,7 @@ export default function DashboardLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const isPro = user?.entitlements?.tier === 'pro';
+  const hasVerifiedPayment = !!user?.entitlements?.has_verified_payment;
   const features = user?.entitlements?.features || {};
 
   const handleLogout = () => {
@@ -78,31 +79,41 @@ export default function DashboardLayout() {
         <div className="mx-3 mt-3 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
           <p className="text-xs font-semibold text-slate-900 truncate">{user.branch.name}</p>
           <p className="text-[11px] text-slate-500 mt-0.5">
-            {isPro ? 'Subscription Plan (Full ERP)' : 'One-Time Package (Basic)'}
+            {!hasVerifiedPayment
+              ? `Payment Required (${(user?.entitlements?.payment_state || 'UNPAID').replace(/_/g, ' ')})`
+              : isPro
+              ? 'Subscription Plan (Full ERP)'
+              : 'One-Time Package (Basic)'}
           </p>
         </div>
       )}
 
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
         <div className="space-y-0.5">
-          {BASIC_NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              onClick={() => setDrawerOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors ${
-                  isActive
-                    ? 'bg-brand-50 text-brand-800 border border-brand-200/80'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
-                }`
-              }
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
-            </NavLink>
-          ))}
+          {BASIC_NAV.map((item) => {
+            const unlocked = !item.feature || !!features[item.feature];
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setDrawerOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13.5px] font-medium transition-colors ${
+                    isActive
+                      ? 'bg-brand-50 text-brand-800 border border-brand-200/80'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 border border-transparent'
+                  }`
+                }
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {!unlocked && <Lock className="h-3.5 w-3.5 text-amber-600 shrink-0" />}
+              </NavLink>
+            );
+          })}
         </div>
 
         {isPro ? (
