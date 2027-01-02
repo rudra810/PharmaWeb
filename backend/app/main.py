@@ -3,10 +3,12 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from app.api.v1 import admin, auth, billing, billing_plans, inventory, operations, pharmacy, saas_billing, seo, stock, website
-from app.core.config import get_settings
+from app.core.config import describe_database_target, get_settings
 from app.core.database import Base, SessionLocal, engine
 from app.services.bootstrap import ensure_system_defaults
 
@@ -16,10 +18,11 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings.ensure_dirs()
-    # Ensure schema exists for zero-config local dev; in production run `alembic upgrade head`.
-    if settings.APP_ENV == "development" and settings.is_sqlite:
+    # Local SQLite dev convenience ONLY.
+    # In production / PostgreSQL / Vercel serverless, NEVER query or mutate the DB during
+    # cold-start lifespan(). Run `alembic upgrade head` and `scripts/bootstrap_db.py` explicitly.
+    if settings.APP_ENV == "development" and settings.is_sqlite and not settings.is_vercel:
         Base.metadata.create_all(bind=engine)
-    if settings.APP_ENV != "testing":
         db = SessionLocal()
         try:
             ensure_system_defaults(db)
@@ -70,12 +73,45 @@ app.include_router(seo.router)
 
 @app.get("/health", tags=["Health"])
 def health_check():
+    """Lightweight liveness check — never fails due to cold-start DB latency."""
+    meta = describe_database_target(settings.DATABASE_URL)
     return {
         "status": "ok",
         "service": "PharmaWeb API",
         "environment": settings.APP_ENV,
-        "database": "sqlite" if settings.is_sqlite else "postgresql",
+        "runtime": "vercel" if settings.is_vercel else "server",
+        "database": meta["dialect"],
+        "db_host_type": meta.get("host_type"),
+        "pool_mode": "null_pool" if (settings.is_vercel or meta.get("is_transaction_pooler")) else "pooled",
     }
+
+
+@app.get("/health/db", tags=["Health"])
+def health_check_db():
+    """Explicit database readiness check executing SELECT 1 with safe redacted diagnostics."""
+    meta = describe_database_target(settings.DATABASE_URL)
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {
+            "status": "ok",
+            "database": meta["dialect"],
+            "db_host_type": meta.get("host_type"),
+            "port": meta.get("port"),
+            "sslmode": meta.get("sslmode"),
+        }
+    except Exception as exc:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "error",
+                "database": meta["dialect"],
+                "db_host_type": meta.get("host_type"),
+                "port": meta.get("port"),
+                "error_type": type(exc).__name__,
+                "detail": "Database connectivity check failed. Verify DATABASE_URL, Supabase Transaction Pooler (port 6543), SSL, and password encoding.",
+            },
+        )
 
 
 @app.get("/", tags=["Health"])
@@ -84,4 +120,5 @@ def root():
         "name": "PharmaWeb API",
         "docs": "/docs",
         "health": "/health",
+        "health_db": "/health/db",
     }

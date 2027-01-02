@@ -90,6 +90,12 @@
       }
     },
     {
+      "source": "/health/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
       "source": "/docs",
       "destination": {
         "service": "backend"
