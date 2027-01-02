@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://pharmaweb.in').replace(/\/$/, '');
 export const SITE_NAME = 'PharmaWeb';
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/branding/social-share.svg`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/branding/social-share.png`;
 export const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER || '').replace(/\D/g, '');
 
 export interface SeoProps {
@@ -102,7 +102,7 @@ export function buildOrganizationSchema() {
     '@type': 'Organization',
     name: 'PharmaWeb',
     url: SITE_URL,
-    logo: `${SITE_URL}/branding/pharmaweb-logo-icon.svg`,
+    logo: `${SITE_URL}/branding/pharmaweb-icon.png`,
     description:
       'Pharmacy management software and public pharmacy disclosure website platform built for independent Indian medical stores.',
     areaServed: 'IN',
@@ -211,7 +211,7 @@ export function buildArticleSchema(post: {
       name: 'PharmaWeb',
       logo: {
         '@type': 'ImageObject',
-        url: `${SITE_URL}/branding/pharmaweb-logo-icon.svg`,
+        url: `${SITE_URL}/branding/pharmaweb-icon.png`,
       },
     },
     mainEntityOfPage: {

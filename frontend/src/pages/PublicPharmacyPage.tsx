@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Clock, MapPin, Phone, Mail, Search, ShieldCheck, UserCheck, QrCode } from 'lucide-react';
 import { formatDate, formatDateTime } from '../lib/format';
 import { LoadingState } from '../components/ui';
+import { BrandLogo } from '../components/BrandLogo';
 import { SeoHead, buildBreadcrumbSchema } from '../components/SeoHead';
 
 const THEME_CLASSES: Record<string, { bg: string; hero: string; accentText: string; softBox: string; card: string }> = {
@@ -72,7 +73,7 @@ export default function PublicPharmacyPage() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
-          <img src="/branding/pharmaweb-logo-icon.svg" alt="PharmaWeb" className="h-12 w-12 mx-auto" />
+          <BrandLogo variant="icon" className="h-14 w-14 mx-auto" />
           <h1 className="text-xl font-bold text-slate-900">Pharmacy Page Unavailable</h1>
           <p className="text-sm text-slate-500">{error || 'This pharmacy website could not be found.'}</p>
           <Link to="/" className="inline-block text-sm font-semibold text-brand-700 hover:underline">Go to PharmaWeb Home →</Link>
@@ -113,7 +114,9 @@ export default function PublicPharmacyPage() {
       <header className={`${theme.hero} py-12 sm:py-16`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-4">
           <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-sm border border-white/20 px-3 py-1 rounded-full text-xs font-semibold">
-            <img src="/branding/pharmaweb-logo-icon.svg" alt="PharmaWeb" className="h-5 w-5 rounded" />
+            <span className="inline-flex items-center justify-center bg-white rounded-full p-0.5">
+              <BrandLogo variant="icon" className="h-5 w-5" />
+            </span>
             <span>Public Pharmacy Disclosure Page</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">{data.pharmacy_name}</h1>

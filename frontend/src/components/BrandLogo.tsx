@@ -1,3 +1,14 @@
+export const BRAND_ASSETS = {
+  logo: '/branding/pharmaweb-logo.png',
+  horizontal: '/branding/pharmaweb-logo-horizontal.png',
+  icon: '/branding/pharmaweb-icon.png',
+  socialShare: '/branding/social-share.png',
+  appleTouchIcon: '/branding/apple-touch-icon.png',
+  faviconIco: '/favicon.ico',
+  favicon32: '/branding/favicon-32.png',
+  favicon16: '/branding/favicon-16.png',
+} as const;
+
 export function BrandLogo({
   variant = 'horizontal',
   dark = false,
@@ -7,20 +18,38 @@ export function BrandLogo({
   dark?: boolean;
   className?: string;
 }) {
-  let src = '/branding/pharmaweb-logo-horizontal.svg';
-  let w = 280;
-  let h = 64;
+  let src: string = BRAND_ASSETS.horizontal;
+  let w = 636;
+  let h = 160;
   if (variant === 'icon') {
-    src = '/branding/pharmaweb-logo-icon.svg';
-    w = 64;
-    h = 64;
+    src = BRAND_ASSETS.icon;
+    w = 512;
+    h = 512;
   } else if (variant === 'main') {
-    src = '/branding/pharmaweb-logo-main.svg';
-    w = 280;
-    h = 220;
-  } else if (dark) {
-    src = '/branding/pharmaweb-logo-dark.svg';
+    src = BRAND_ASSETS.logo;
+    w = 560;
+    h = 442;
   }
 
-  return <img src={src} alt="PharmaWeb" width={w} height={h} className={className} />;
+  const img = (
+    <img
+      src={src}
+      alt="PharmaWeb"
+      width={w}
+      height={h}
+      decoding="async"
+      className={`object-contain select-none ${className}`}
+    />
+  );
+
+  // Preserve 100% original logo colors with crisp contrast on dark green headers/footers.
+  if (dark && variant !== 'icon') {
+    return (
+      <span className="inline-flex items-center bg-white rounded-lg px-2.5 py-1.5">
+        {img}
+      </span>
+    );
+  }
+
+  return img;
 }

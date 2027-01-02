@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Download, RefreshCw, XC
 import { useAuth } from '../../context/AuthContext';
 import { formatDateTime, formatINR } from '../../lib/format';
 import { Badge, Button, Card, LoadingState } from '../../components/ui';
+import { BrandLogo } from '../../components/BrandLogo';
 
 interface BillingStatusResponse {
   entitlements: {
@@ -94,6 +95,9 @@ export function PaymentSuccessPage() {
   return (
     <div className="max-w-xl mx-auto py-8 space-y-4">
       <Card className="p-8 text-center space-y-4">
+        <div className="flex justify-center pb-1">
+          <BrandLogo variant="horizontal" className="h-8 w-auto" />
+        </div>
         {error ? (
           <>
             <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto" />
@@ -182,6 +186,9 @@ export function PaymentFailedPage() {
   return (
     <div className="max-w-xl mx-auto py-8 space-y-4">
       <Card className="p-8 text-center space-y-4">
+        <div className="flex justify-center pb-1">
+          <BrandLogo variant="horizontal" className="h-8 w-auto" />
+        </div>
         <div className="h-14 w-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
           <XCircle className="h-8 w-8" />
         </div>

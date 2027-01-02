@@ -5,6 +5,7 @@ import { apiRequest, downloadFile } from '../../lib/api';
 import { formatDate, formatDateTime, formatINR } from '../../lib/format';
 import { useAuth } from '../../context/AuthContext';
 import { Badge, Button, Card, Input, LoadingState, PageHeader, Select } from '../../components/ui';
+import { BrandLogo } from '../../components/BrandLogo';
 
 declare global {
   interface Window {
@@ -233,8 +234,10 @@ export default function SubscriptionPage() {
       {/* Current Package Summary */}
       <Card className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Current Package</p>
+          <div className="flex items-start gap-3">
+            <BrandLogo variant="icon" className="h-10 w-10 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500">Current Package</p>
             <h2 className="text-xl font-bold text-slate-900">
               {sub?.product_type === 'one_time_website'
                 ? 'One-Time Package (Basic)'
@@ -245,6 +248,7 @@ export default function SubscriptionPage() {
                 ? `${formatINR(pricing.one_time_website_inr)} one-time • Compliance details, basic stock management & static website export`
                 : `${formatINR(pricing.monthly_subscription_inr)} / month • Staff limit: ${sub?.staff_limit ?? 3} • Premises: ${sub?.branch_limit ?? 1}`}
             </p>
+            </div>
           </div>
           <div className="flex flex-col sm:items-end gap-1.5">
             <Badge status={isVerified ? 'active' : paymentState === 'PAYMENT_PENDING' ? 'pending' : 'expired'}>

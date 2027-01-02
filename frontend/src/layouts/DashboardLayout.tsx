@@ -68,7 +68,7 @@ export default function DashboardLayout() {
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
       <div className="h-14 px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
         <Link to="/dashboard" className="flex items-center">
-          <BrandLogo className="h-7 w-auto" />
+          <BrandLogo className="h-8 w-auto" />
         </Link>
         <button className="lg:hidden p-1.5 rounded-lg text-slate-500" onClick={() => setDrawerOpen(false)}>
           <X className="h-5 w-5" />

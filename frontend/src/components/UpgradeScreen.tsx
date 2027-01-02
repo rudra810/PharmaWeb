@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, Download, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { downloadFile } from '../lib/api';
 import { Button, Card } from './ui';
+import { BrandLogo } from './BrandLogo';
 import { toast } from 'sonner';
 
 const MODULE_INFO: Record<string, { title: string; summary: string; benefits: string[] }> = {
@@ -121,23 +122,26 @@ export function UpgradeModuleScreen({ feature }: { feature: string }) {
   return (
     <div className="max-w-2xl mx-auto py-8">
       <Card className="p-8 space-y-6">
-        <div className="flex items-start gap-4">
-          <div className="h-11 w-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
-            <Lock className="h-5 w-5" />
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="h-11 w-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+              <Lock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">
+                {!hasVerifiedPayment
+                  ? `Payment Required • ${paymentState.replace(/_/g, ' ')}`
+                  : 'Available with Monthly Subscription'}
+              </p>
+              <h1 className="text-2xl font-bold text-slate-900 mt-0.5">{info.title}</h1>
+              <p className="text-sm text-slate-600 mt-2 leading-relaxed">
+                {!hasVerifiedPayment
+                  ? 'Access to paid features is locked until your payment is confirmed and verified by the backend.'
+                  : info.summary}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-              {!hasVerifiedPayment
-                ? `Payment Required • ${paymentState.replace(/_/g, ' ')}`
-                : 'Available with Monthly Subscription'}
-            </p>
-            <h1 className="text-2xl font-bold text-slate-900 mt-0.5">{info.title}</h1>
-            <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-              {!hasVerifiedPayment
-                ? 'Access to paid features is locked until your payment is confirmed and verified by the backend.'
-                : info.summary}
-            </p>
-          </div>
+          <BrandLogo variant="icon" className="h-9 w-9 shrink-0 hidden sm:block" />
         </div>
 
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-5">

@@ -47,7 +47,7 @@ export default function LoginPage() {
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700 text-white p-12 flex-col justify-between relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(#6EE7B7_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
         <Link to="/" className="relative z-10 inline-block">
-          <BrandLogo dark className="h-10 w-auto" />
+          <BrandLogo dark className="h-9 w-auto" />
         </Link>
         <div className="relative z-10 max-w-md space-y-4">
           <h2 className="text-3xl font-extrabold leading-tight">
@@ -66,7 +66,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-8">
           <div className="text-center lg:text-left">
             <Link to="/" className="inline-block lg:hidden mb-6">
-              <BrandLogo className="h-9 w-auto mx-auto" />
+              <BrandLogo variant="main" className="h-24 w-auto mx-auto" />
             </Link>
             <h1 className="text-2xl font-bold text-brand-950">Sign in to PharmaWeb</h1>
             <p className="text-sm text-slate-500 mt-1">Enter your pharmacy or admin account credentials.</p>

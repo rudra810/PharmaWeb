@@ -1,37 +1,25 @@
 # PharmaWeb Brand Identity Guide
 
-## Brand Positioning
-- **Name:** PharmaWeb
-- **Audience:** Independent Indian medical stores, retail chemists, and emerging pharmacy chains.
-- **Voice:** Reliable, clear, clinical, accessible, and pragmatic. Never make unverified government-approval or guaranteed compliance claims.
+The canonical official PharmaWeb logo master file is **`logo.png`** (`1254 × 1254`, RGBA transparent PNG) at the repository root.
 
-## Color Palette
-| Token | Name | Hex | Usage |
-|---|---|---|---|
-| `--color-primary` | Emerald Green | `#059669` | Primary CTAs, active nav, charts, brand mark |
-| `--color-primary-hover` | Deep Emerald | `#047857` | Hover states, emphasized accents |
-| `--color-secondary` | Deep Forest | `#064E3B` | Headings, dark headers, sidebar highlights, dark logo surface |
-| `--color-accent` | Soft Mint | `#D1FAE5` | Subtle badges, highlight rows, callouts |
-| `--color-accent-bright` | Mint Glow | `#6EE7B7` | Dark-mode highlights, orbit nodes |
-| `--color-bg` | Clean Off-White | `#F8FAFC` | Application background |
-| `--color-surface` | Pure White | `#FFFFFF` | Cards, tables, forms, modals |
-| `--color-ink` | Slate Ink | `#0F172A` | Primary readable text |
-| `--color-muted` | Slate Muted | `#64748B` | Secondary labels and metadata |
+All web, dashboard, favicon, PWA, and social-sharing assets in `/branding` and `/frontend/public/branding` are derived directly from the original `logo.png` without redrawing or approximating any mark.
 
-## Typography
-- **Font Family:** `Inter`, `-apple-system`, `BlinkMacSystemFont`, `'Segoe UI'`, `Roboto`, sans-serif
-- **Numeric Style:** `tabular-nums` for prices, GST totals, batch quantities, and KPI counters.
+## Generated Assets
 
-## Logo Assets in `/branding`
-- `pharmaweb-logo-main.svg` — Stacked vertical lockup (auth headers, splash, PDFs).
-- `pharmaweb-logo-horizontal.svg` — Primary horizontal lockup (app navbar, marketing site).
-- `pharmaweb-logo-icon.svg` — Standalone icon mark (collapsed sidebar, badges, QR center).
-- `pharmaweb-logo-light.svg` — Lockup with crisp white background container.
-- `pharmaweb-logo-dark.svg` — Lockup for deep forest / dark backgrounds.
-- `favicon.svg` — Simplified high-contrast icon for browser tabs.
-- `pwa-icon.svg` — 512×512 app icon for PWA manifests and installs.
-- `social-share.svg` — 1200×630 OpenGraph sharing card.
+| File | Dimensions | Usage |
+|---|---|---|
+| `pharmaweb-logo.png` | `560 × 442` | Stacked full official logo (mobile auth screens, hero/centered marks) |
+| `pharmaweb-logo-horizontal.png` | `636 × 160` | Horizontal lockup composed strictly from the original emblem + wordmark (navbar, expanded sidebar, payment cards, footers) |
+| `pharmaweb-icon.png` | `512 × 512` | Square emblem mark (loading states, compact cards, structured data logo, exported static website ZIPs) |
+| `favicon.ico` | `16 / 32 / 48` | Browser tab icon (`/favicon.ico`) |
+| `favicon-16.png` / `favicon-32.png` | `16 × 16`, `32 × 32` | PNG browser favicons |
+| `apple-touch-icon.png` | `180 × 180` | iOS home screen icon (white background) |
+| `pwa-192.png` / `pwa-512.png` | `192 × 192`, `512 × 512` | PWA manifest icons (`maskable`, white background with safe padding) |
+| `social-share.png` | `1200 × 630` | Open Graph / Twitter social preview image |
 
-## Clear Space & Misuse
-- Maintain padding equal to at least 25% of the icon width around the logo.
-- Do not stretch, rotate, recolor with neon tones, or place the dark wordmark on dark surfaces.
+## Display Rules
+
+- Always use the centralized `BrandLogo` component (`frontend/src/components/BrandLogo.tsx`) and `BRAND_ASSETS` constants.
+- Never stretch or distort the logo — keep `object-contain` and intrinsic aspect ratios (`width` / `height` attributes set).
+- Always provide meaningful alt text: `alt="PharmaWeb"`.
+- On dark green surfaces (`bg-brand-950`), pass `dark` to `BrandLogo` so the untouched original logo renders on a clean white surface with crisp contrast.

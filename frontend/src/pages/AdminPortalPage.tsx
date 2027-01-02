@@ -292,7 +292,7 @@ export default function AdminPortalPage() {
       <SeoHead title="Admin Portal | PharmaWeb" description="Private PharmaWeb admin portal." path="/admin" noindex />
       <header className="h-16 bg-brand-950 text-white px-4 sm:px-8 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-3">
-          <BrandLogo dark className="h-8 w-auto" />
+          <BrandLogo dark className="h-7 w-auto" />
           <span className="px-2.5 py-0.5 rounded-full bg-brand-600 text-[10px] font-bold uppercase tracking-wider">Super Admin</span>
         </div>
         <div className="flex items-center gap-3 text-xs">

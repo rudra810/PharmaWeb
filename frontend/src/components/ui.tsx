@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2, X } from 'lucide-react';
 import { statusColor } from '../lib/format';
+import { BrandLogo } from './BrandLogo';
 
 export function Button({
   children,
@@ -183,7 +184,10 @@ export function PageHeader({
 export function LoadingState({ message = 'Loading data...' }: { message?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-slate-500 gap-3">
-      <Loader2 className="h-7 w-7 animate-spin text-brand-600" />
+      <div className="flex items-center gap-2.5">
+        <BrandLogo variant="icon" className="h-8 w-8" />
+        <Loader2 className="h-5 w-5 animate-spin text-brand-600" />
+      </div>
       <p className="text-sm">{message}</p>
     </div>
   );

@@ -13,7 +13,7 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const seoData = JSON.parse(fs.readFileSync(path.join(rootDir, 'src/data/seo-data.json'), 'utf8'));
 const SITE_URL = (process.env.VITE_SITE_URL || 'https://pharmaweb.in').replace(/\/$/, '');
-const OG_IMAGE = `${SITE_URL}/branding/social-share.svg`;
+const OG_IMAGE = `${SITE_URL}/branding/social-share.png`;
 
 const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 
@@ -76,7 +76,7 @@ const orgSchema = {
   '@type': 'Organization',
   name: 'PharmaWeb',
   url: SITE_URL,
-  logo: `${SITE_URL}/branding/pharmaweb-logo-icon.svg`,
+  logo: `${SITE_URL}/branding/pharmaweb-icon.png`,
   areaServed: 'IN',
 };
 
@@ -181,7 +181,7 @@ for (const post of seoData.blogs) {
     publisher: {
       '@type': 'Organization',
       name: 'PharmaWeb',
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/branding/pharmaweb-logo-icon.svg` },
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/branding/pharmaweb-icon.png` },
     },
   };
   const bcSchema = {

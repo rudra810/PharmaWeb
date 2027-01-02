@@ -66,7 +66,7 @@ export default function RegisterPage() {
       <div className="max-w-2xl mx-auto">
         <div className="text-center mb-8">
           <Link to="/" className="inline-block mb-4">
-            <BrandLogo className="h-10 w-auto mx-auto" />
+            <BrandLogo variant="main" className="h-24 w-auto mx-auto" />
           </Link>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-950">Register Your Pharmacy</h1>
           <p className="text-sm text-slate-600 mt-1">Choose your package and launch your dedicated pharmacy workspace.</p>
