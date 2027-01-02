@@ -145,6 +145,7 @@ def dashboard_overview(
         trend.append({"date": d.strftime("%d %b"), "sales": float(val or 0)})
 
     website = db.query(PharmacyWebsite).filter(PharmacyWebsite.branch_id == branch.id).first()
+    company = db.get(Company, ctx.company_id)
     sub = (
         db.query(Subscription)
         .filter(Subscription.company_id == ctx.company_id)
@@ -197,13 +198,21 @@ def dashboard_overview(
                 else None
             ),
         },
+        "company": {
+            "is_demo": bool(company.is_demo) if company else False,
+            "name": company.name if company else branch.name,
+        },
         "subscription": {
             "product_type": sub.product_type if sub else "monthly_subscription",
             "status": sub.status if sub else "trial",
+            "payment_state": sub.payment_state if sub else "UNPAID",
             "price_inr": float(sub.price_inr) if sub else 499.0,
             "staff_limit": sub.staff_limit if sub else 3,
             "branch_limit": sub.branch_limit if sub else 1,
+            "starts_at": sub.starts_at.isoformat() if sub and sub.starts_at else None,
+            "activated_at": sub.activated_at.isoformat() if sub and sub.activated_at else None,
             "expires_at": sub.expires_at.isoformat() if sub and sub.expires_at else None,
+            "auto_renew": bool(sub.auto_renew) if sub else False,
         },
         "compliance": {
             "overall_status": compliance["overall_status"],

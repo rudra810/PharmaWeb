@@ -16,6 +16,7 @@ export interface AuthUser {
     slug: string;
     status: string;
     plan_type: string;
+    is_demo?: boolean;
   } | null;
   branch: {
     id: string;
@@ -31,7 +32,10 @@ export interface AuthUser {
     price_inr: number;
     staff_limit: number;
     branch_limit: number;
+    starts_at?: string | null;
+    activated_at?: string | null;
     expires_at: string | null;
+    auto_renew?: boolean;
   } | null;
   entitlements?: {
     tier: 'locked' | 'basic' | 'pro';

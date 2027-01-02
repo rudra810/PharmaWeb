@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
 from app.core.entitlements import get_company_entitlements
 from app.models import (
+    Company,
     Payment,
     PaymentState,
     PaymentStatus,
@@ -42,6 +43,8 @@ def get_subscription_overview(
     ctx: TenantContext = Depends(require_tenant_user),
     db: Session = Depends(get_db),
 ):
+    company = db.get(Company, ctx.company_id) if ctx.company_id else None
+    is_demo = bool(company and company.is_demo)
     sub = (
         db.query(Subscription)
         .filter(Subscription.company_id == ctx.company_id)
@@ -65,8 +68,9 @@ def get_subscription_overview(
     )
 
     return {
-        "razorpay_configured": is_razorpay_configured(),
-        "razorpay_key_id": settings.RAZORPAY_KEY_ID if is_razorpay_configured() else None,
+        "is_demo": is_demo,
+        "razorpay_configured": False if is_demo else is_razorpay_configured(),
+        "razorpay_key_id": settings.RAZORPAY_KEY_ID if (not is_demo and is_razorpay_configured()) else None,
         "subscription": {
             "id": sub.id,
             "product_type": sub.product_type,
@@ -78,6 +82,8 @@ def get_subscription_overview(
             "starts_at": sub.starts_at.isoformat() if sub.starts_at else None,
             "activated_at": sub.activated_at.isoformat() if sub.activated_at else None,
             "expires_at": sub.expires_at.isoformat() if sub.expires_at else None,
+            "cancelled_at": sub.cancelled_at.isoformat() if sub.cancelled_at else None,
+            "auto_renew": bool(sub.auto_renew),
             "notes": sub.notes,
         }
         if sub
@@ -144,6 +150,12 @@ def create_payment_intent(
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
     db: Session = Depends(get_db),
 ):
+    company = db.get(Company, ctx.company_id) if ctx.company_id else None
+    if company and company.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo accounts cannot initiate real payments or payment intents.",
+        )
     amount = _product_price(db, product_type)
     provider = get_payment_provider()
     try:
@@ -159,6 +171,12 @@ def submit_manual_payment(
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
     db: Session = Depends(get_db),
 ):
+    company = db.get(Company, ctx.company_id) if ctx.company_id else None
+    if company and company.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo accounts cannot submit real payment references or trigger billing.",
+        )
     valid_types = {
         ProductType.MONTHLY_SUBSCRIPTION.value,
         ProductType.ONE_TIME_WEBSITE.value,

@@ -38,6 +38,7 @@ def _serialize_stock_item(batch: MedicineBatch) -> dict:
         "composition": med.composition,
         "manufacturer": med.manufacturer,
         "batch_number": batch.batch_number,
+        "manufacturing_date": batch.manufacturing_date.isoformat() if batch.manufacturing_date else None,
         "expiry_date": batch.expiry_date.isoformat(),
         "days_to_expiry": days_left,
         "expiry_status": expiry_status,
@@ -166,6 +167,8 @@ def add_stock_entry(
     if batch:
         delta = payload.quantity
         batch.available_qty += delta
+        if payload.manufacturing_date is not None:
+            batch.manufacturing_date = payload.manufacturing_date
         batch.expiry_date = payload.expiry_date
         batch.mrp = payload.mrp
         batch.selling_price = payload.mrp
@@ -182,6 +185,7 @@ def add_stock_entry(
             branch_id=ctx.branch_id,
             medicine_id=med.id,
             batch_number=batch_no,
+            manufacturing_date=payload.manufacturing_date,
             expiry_date=payload.expiry_date,
             purchase_price=payload.purchase_price,
             selling_price=payload.mrp,
@@ -256,6 +260,8 @@ def update_stock_entry(
     old_qty = batch.available_qty
     if payload.batch_number is not None:
         batch.batch_number = payload.batch_number.strip()
+    if payload.manufacturing_date is not None:
+        batch.manufacturing_date = payload.manufacturing_date
     if payload.expiry_date is not None:
         batch.expiry_date = payload.expiry_date
     if payload.mrp is not None:

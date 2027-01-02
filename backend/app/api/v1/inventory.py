@@ -80,6 +80,7 @@ def _serialize_batch(b: MedicineBatch) -> dict:
         "hsn_code": b.medicine.hsn_code if b.medicine else "3004",
         "gst_rate": float(b.medicine.gst_rate) if b.medicine else 12.0,
         "batch_number": b.batch_number,
+        "manufacturing_date": b.manufacturing_date.isoformat() if b.manufacturing_date else None,
         "expiry_date": b.expiry_date.isoformat(),
         "days_to_expiry": days_to_expiry,
         "expiry_status": expiry_status,
@@ -274,6 +275,8 @@ def create_batch(
         existing.purchase_price = payload.purchase_price
         existing.selling_price = payload.selling_price
         existing.mrp = payload.mrp or payload.selling_price
+        if payload.manufacturing_date is not None:
+            existing.manufacturing_date = payload.manufacturing_date
         existing.expiry_date = payload.expiry_date
         existing.min_stock_threshold = payload.min_stock_threshold
         batch = existing
@@ -284,6 +287,7 @@ def create_batch(
             branch_id=ctx.branch_id,
             medicine_id=payload.medicine_id,
             batch_number=payload.batch_number.strip(),
+            manufacturing_date=payload.manufacturing_date,
             expiry_date=payload.expiry_date,
             purchase_price=payload.purchase_price,
             selling_price=payload.selling_price,

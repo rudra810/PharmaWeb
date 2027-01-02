@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.core.deps import TenantContext, require_roles, require_tenant_user
 from app.core.entitlements import get_company_entitlements, get_pricing_config
 from app.models import (
+    Company,
     Payment,
     PaymentState,
     PaymentStatus,
@@ -117,6 +118,17 @@ def _serialize_invoice(inv: SaasInvoice) -> dict:
     }
 
 
+def _assert_not_demo_company(db: Session, company_id: str | None, action_label: str) -> None:
+    if not company_id:
+        return
+    company = db.get(Company, company_id)
+    if company and company.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Demo accounts cannot {action_label}. No real Razorpay payment or refund can be triggered for demo pharmacies.",
+        )
+
+
 @router.get("/status")
 def billing_status(
     ctx: TenantContext = Depends(require_tenant_user),
@@ -124,6 +136,8 @@ def billing_status(
 ):
     entitlements = get_company_entitlements(db, ctx.company_id)
     pricing = get_pricing_config(db)
+    company = db.get(Company, ctx.company_id) if ctx.company_id else None
+    is_demo = bool(company and company.is_demo)
     latest_payment = (
         db.query(Payment)
         .filter(Payment.company_id == ctx.company_id)
@@ -132,10 +146,11 @@ def billing_status(
     )
     settings = get_settings()
     return {
+        "is_demo": is_demo,
         "entitlements": entitlements,
         "pricing": pricing,
-        "razorpay_configured": is_razorpay_configured(),
-        "razorpay_key_id": settings.RAZORPAY_KEY_ID if is_razorpay_configured() else None,
+        "razorpay_configured": False if is_demo else is_razorpay_configured(),
+        "razorpay_key_id": settings.RAZORPAY_KEY_ID if (not is_demo and is_razorpay_configured()) else None,
         "latest_payment": _serialize_payment(latest_payment) if latest_payment else None,
     }
 
@@ -169,6 +184,7 @@ def create_order(
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
     db: Session = Depends(get_db),
 ):
+    _assert_not_demo_company(db, ctx.company_id, "create real Razorpay orders")
     amount_inr = _server_price_inr(db, payload.product_type)
     amount_paise = int(amount_inr * 100)
     receipt = f"pw_{uuid.uuid4().hex[:20]}"
@@ -243,6 +259,7 @@ def verify_payment(
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
     db: Session = Depends(get_db),
 ):
+    _assert_not_demo_company(db, ctx.company_id, "verify real Razorpay payments")
     payment = (
         db.query(Payment)
         .filter(
@@ -349,6 +366,11 @@ async def razorpay_webhook(request: Request, db: Session = Depends(get_db)):
         db.commit()
         return {"status": "ignored_unknown_order", "event_id": event_id}
 
+    if payment.provider == "demo":
+        evt_row.processing_status = "ignored_demo_transaction"
+        db.commit()
+        return {"status": "ignored_demo_transaction", "event_id": event_id}
+
     if event_type in {"payment.captured", "order.paid"}:
         paid_amount = pay_entity.get("amount") or order_entity.get("amount_paid")
         expected = payment.amount_paise or int(Decimal(str(payment.amount_inr)) * 100)
@@ -393,11 +415,17 @@ def reconcile_payment(
     ctx: TenantContext = Depends(require_roles(RoleName.PHARMACY_OWNER)),
     db: Session = Depends(get_db),
 ):
+    _assert_not_demo_company(db, ctx.company_id, "reconcile demo transactions against Razorpay")
     payment = (
         db.query(Payment)
         .filter(Payment.id == payment_id, Payment.company_id == ctx.company_id)
         .first()
     )
+    if payment and payment.provider == "demo":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo transactions cannot be reconciled against Razorpay.",
+        )
     if not payment or not payment.razorpay_order_id:
         raise HTTPException(status_code=404, detail="Razorpay payment order not found.")
     try:

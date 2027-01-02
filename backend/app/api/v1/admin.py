@@ -274,12 +274,15 @@ def admin_overview(
 def list_tenants(
     search: str = Query(default=""),
     status_filter: str = Query(default=""),
+    plan_filter: str = Query(default=""),
     admin: User = Depends(require_super_admin),
     db: Session = Depends(get_db),
 ):
     q = db.query(Company)
     if status_filter:
         q = q.filter(Company.status == status_filter)
+    if plan_filter:
+        q = q.filter(Company.plan_type == plan_filter)
     if search.strip():
         like = f"%{search.strip()}%"
         q = q.filter(or_(Company.name.ilike(like), Company.owner_name.ilike(like), Company.email.ilike(like), Company.state.ilike(like)))
@@ -294,7 +297,30 @@ def list_tenants(
             .order_by(Subscription.created_at.desc())
             .first()
         )
+        latest_payment = (
+            db.query(Payment)
+            .filter(Payment.company_id == c.id)
+            .order_by(Payment.created_at.desc())
+            .first()
+        )
+        last_login_at = (
+            db.query(func.max(User.last_login_at))
+            .filter(User.company_id == c.id)
+            .scalar()
+        )
         lic_count = db.query(func.count(DrugLicence.id)).filter(DrugLicence.company_id == c.id).scalar() or 0
+        payment_state = (
+            sub.payment_state
+            if sub and sub.payment_state
+            else (latest_payment.payment_state if latest_payment else PaymentState.UNPAID.value)
+        )
+        payment_provider = latest_payment.provider if latest_payment else ""
+        if payment_state == PaymentState.PAYMENT_VERIFIED.value and payment_provider == "demo":
+            payment_status_label = "PAID (Demo Transaction)"
+        elif payment_state == PaymentState.PAYMENT_VERIFIED.value:
+            payment_status_label = "PAID"
+        else:
+            payment_status_label = payment_state.replace("_", " ")
         result.append(
             {
                 "id": c.id,
@@ -307,10 +333,14 @@ def list_tenants(
                 "gstin": c.gstin,
                 "status": c.status,
                 "plan_type": c.plan_type,
+                "is_demo": bool(c.is_demo),
                 "notes": c.notes,
                 "licence_count": lic_count,
                 "website_slug": website.slug if website else "",
                 "website_published": website.is_published if website else False,
+                "payment_provider": payment_provider,
+                "payment_status_label": payment_status_label,
+                "last_login_at": last_login_at.isoformat() if last_login_at else None,
                 "subscription": {
                     "id": sub.id,
                     "product_type": sub.product_type,
@@ -319,6 +349,7 @@ def list_tenants(
                     "price_inr": float(sub.price_inr),
                     "staff_limit": sub.staff_limit,
                     "branch_limit": sub.branch_limit,
+                    "starts_at": sub.starts_at.isoformat() if sub.starts_at else None,
                     "expires_at": sub.expires_at.isoformat() if sub.expires_at else None,
                 }
                 if sub
@@ -349,7 +380,8 @@ def get_tenant_detail(
             "id": c.id, "name": c.name, "legal_name": c.legal_name, "slug": c.slug,
             "owner_name": c.owner_name, "email": c.email, "phone": c.phone,
             "gstin": c.gstin, "state": c.state, "status": c.status,
-            "plan_type": c.plan_type, "notes": c.notes, "created_at": c.created_at.isoformat(),
+            "plan_type": c.plan_type, "is_demo": bool(c.is_demo),
+            "notes": c.notes, "created_at": c.created_at.isoformat(),
         },
         "branches": [
             {
@@ -737,6 +769,11 @@ def review_payment(
     payment = db.get(Payment, payment_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found.")
+    if payment.provider == "demo" and payload.status == "refunded":
+        raise HTTPException(
+            status_code=400,
+            detail="Demo transactions cannot trigger refunds.",
+        )
 
     # Security rule: Do not allow blind manual approval of online Razorpay payments without evidence
     if (
@@ -812,6 +849,12 @@ def admin_initiate_refund(
     payment = db.get(Payment, payment_id)
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found.")
+    company = db.get(Company, payment.company_id)
+    if payment.provider == "demo" or (company and company.is_demo):
+        raise HTTPException(
+            status_code=400,
+            detail="Demo transactions cannot trigger real refunds or live Razorpay refunds.",
+        )
     if payment.payment_state != PaymentState.PAYMENT_VERIFIED.value:
         raise HTTPException(status_code=400, detail="Only verified payments can be refunded.")
 

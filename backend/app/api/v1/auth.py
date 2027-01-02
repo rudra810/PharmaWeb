@@ -63,6 +63,7 @@ def _serialize_user(db: Session, user: User) -> dict:
             "slug": company.slug,
             "status": company.status,
             "plan_type": company.plan_type,
+            "is_demo": bool(company.is_demo),
         }
         if company
         else None,
@@ -82,7 +83,10 @@ def _serialize_user(db: Session, user: User) -> dict:
             "price_inr": float(sub.price_inr),
             "staff_limit": sub.staff_limit,
             "branch_limit": sub.branch_limit,
+            "starts_at": sub.starts_at.isoformat() if sub.starts_at else None,
+            "activated_at": sub.activated_at.isoformat() if sub.activated_at else None,
             "expires_at": sub.expires_at.isoformat() if sub.expires_at else None,
+            "auto_renew": bool(sub.auto_renew),
         }
         if sub
         else None,

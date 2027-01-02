@@ -44,6 +44,7 @@ export default function OverviewPage() {
   }
 
   const isPro = (data.entitlements?.tier || user?.entitlements?.tier) === 'pro';
+  const isDemo = !!(data.company?.is_demo || user?.company?.is_demo);
   const k = data.kpis;
   const c = data.compliance;
   const sub = data.subscription;
@@ -58,11 +59,14 @@ export default function OverviewPage() {
           title="Dashboard"
           subtitle="Manage your pharmacy compliance records, medicine stock, and package status."
           actions={
-            <Link to={`/p/${data.website.slug}`} target="_blank">
-              <Button variant="outline" size="sm">
-                View Public Page <ExternalLink className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+            <>
+              <Badge status="active">One-Time Package</Badge>
+              <Link to={`/p/${data.website.slug}`} target="_blank">
+                <Button variant="outline" size="sm">
+                  View Public Page <ExternalLink className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </>
           }
         />
 
@@ -149,14 +153,14 @@ export default function OverviewPage() {
                 <CreditCard className="h-5 w-5 text-brand-600" />
                 <h2 className="text-sm font-semibold text-slate-900">Package &amp; Payment Status</h2>
               </div>
-              <Badge status={sub.status}>{sub.status.replace(/_/g, ' ')}</Badge>
+              <Badge status="active">One-Time Package</Badge>
             </div>
             <p className="text-xs text-slate-600">
-              One-Time Package ({formatINR(sub.price_inr)}). Static website ZIP &amp; QR code included.
+              One-Time Package ({formatINR(sub.price_inr)}) • {isDemo ? 'PAID (Demo Transaction)' : 'Paid'} • Active with no subscription expiry or recurring billing.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link to="/dashboard/subscription" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline">
-                Subscription &amp; Payments <ArrowRight className="h-3.5 w-3.5" />
+                View Package Details <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <button
                 onClick={() =>
@@ -187,21 +191,23 @@ export default function OverviewPage() {
           </Card>
         </div>
 
-        {/* Clean Optional Upgrade Callout */}
-        <Card className="p-5 bg-white border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-brand-700 uppercase tracking-wider">Optional Upgrade</p>
-            <h3 className="text-sm font-semibold text-slate-900">
-              Upgrade to PharmaWeb Subscription ({formatINR(data.entitlements?.upgrade_price_inr ?? 499)}/month)
-            </h3>
-            <p className="text-xs text-slate-500">
-              Add GST billing / POS, sales &amp; returns, purchase orders, supplier &amp; customer records, reports, staff accounts, and managed website sync.
-            </p>
-          </div>
-          <Link to="/dashboard/subscription" className="shrink-0">
-            <Button variant="outline" size="sm">View Plans</Button>
-          </Link>
-        </Card>
+        {/* Hide recurring upsell reminders for one-time demo account */}
+        {!isDemo && (
+          <Card className="p-5 bg-white border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-brand-700 uppercase tracking-wider">Optional Upgrade</p>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Upgrade to PharmaWeb Subscription ({formatINR(data.entitlements?.upgrade_price_inr ?? 499)}/month)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Add GST billing / POS, sales &amp; returns, purchase orders, supplier &amp; customer records, reports, staff accounts, and managed website sync.
+              </p>
+            </div>
+            <Link to="/dashboard/subscription" className="shrink-0">
+              <Button variant="outline" size="sm">View Plans</Button>
+            </Link>
+          </Card>
+        )}
       </div>
     );
   }
@@ -214,6 +220,7 @@ export default function OverviewPage() {
         subtitle="Snapshot of stock, sales, expiry alerts, compliance, and your pharmacy website."
         actions={
           <>
+            <Badge status="active">Active Subscription</Badge>
             <Link to={`/p/${data.website.slug}`} target="_blank">
               <Button variant="outline" size="sm">
                 Public Site <ExternalLink className="h-3.5 w-3.5" />
@@ -296,12 +303,18 @@ export default function OverviewPage() {
           <Card className="p-5 space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-900">Subscription Status</h3>
-              <Badge status={sub.status}>{sub.status.replace(/_/g, ' ')}</Badge>
+              <Badge status={sub.status === 'active' ? 'active' : sub.status}>
+                {sub.status === 'active' ? 'Active Subscription' : sub.status.replace(/_/g, ' ')}
+              </Badge>
             </div>
             <p className="text-xs text-slate-500">
               Monthly Plan ({formatINR(sub.price_inr)}/mo) • {sub.staff_limit} staff • {sub.branch_limit} premises
             </p>
-            <Link to="/dashboard/subscription" className="text-xs font-semibold text-brand-700 hover:underline inline-block">
+            <div className="text-[11px] text-slate-600 space-y-0.5 pt-1">
+              {sub.starts_at && <p>Start Date: <strong className="text-slate-800">{formatDate(sub.starts_at)}</strong></p>}
+              {sub.expires_at && <p>Renewal / Expiry: <strong className="text-slate-800">{formatDate(sub.expires_at)}</strong></p>}
+            </div>
+            <Link to="/dashboard/subscription" className="text-xs font-semibold text-brand-700 hover:underline inline-block pt-1">
               Manage Subscription →
             </Link>
           </Card>

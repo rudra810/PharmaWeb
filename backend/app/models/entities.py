@@ -104,6 +104,7 @@ class Company(Base, TimestampMixin):
     plan_type: Mapped[str] = mapped_column(
         String(40), default=ProductType.MONTHLY_SUBSCRIPTION.value, nullable=False
     )
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     notes: Mapped[str] = mapped_column(Text, default="")
 
     branches: Mapped[list["PharmacyBranch"]] = relationship(
@@ -295,6 +296,7 @@ class MedicineBatch(Base, TimestampMixin):
         String(36), ForeignKey("medicines.id", ondelete="CASCADE"), nullable=False
     )
     batch_number: Mapped[str] = mapped_column(String(80), nullable=False)
+    manufacturing_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     expiry_date: Mapped[date] = mapped_column(Date, nullable=False)
     purchase_price: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), default=Decimal("0.00"), nullable=False

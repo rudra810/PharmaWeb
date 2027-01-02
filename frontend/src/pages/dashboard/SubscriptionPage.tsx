@@ -209,15 +209,42 @@ export default function SubscriptionPage() {
   const instr = data.payment_instructions;
   const isVerified = !!ent?.has_verified_payment;
   const isPro = ent?.tier === 'pro';
+  const isDemo = !!(data.is_demo || user?.company?.is_demo);
+  const isOneTime = sub?.product_type === 'one_time_website';
   const paymentState = ent?.payment_state || 'UNPAID';
+  const latestPayment = data.payments?.[0] || null;
+  const isDemoPayment = isDemo || latestPayment?.provider === 'demo';
   const slug = user?.branch?.slug || 'pharmacy';
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Subscription & Payments"
-        subtitle="Verified payment status, Razorpay checkout, manual UPI verification, and downloadable invoices."
+        title={isOneTime && isVerified ? 'Package & Payment' : 'Subscription & Payments'}
+        subtitle={
+          isOneTime && isVerified
+            ? 'One-time purchase details, included website export downloads, and payment receipt.'
+            : 'Verified payment status, subscription lifecycle dates, plan management, and downloadable invoices.'
+        }
+        actions={
+          isVerified ? (
+            <Badge status="active">
+              {isPro ? 'Active Subscription' : 'One-Time Package'}
+            </Badge>
+          ) : undefined
+        }
       />
+
+      {isDemo && (
+        <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-4 flex items-start gap-3 text-sm text-teal-900">
+          <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5 text-teal-700" />
+          <div>
+            <p className="font-semibold">Demo Account — Simulated Billing Only</p>
+            <p className="text-xs mt-0.5 text-teal-800">
+              Payment status is recorded as <strong>PAID (Demo Transaction)</strong>. Live Razorpay payments, recurring charges, and real refunds are disabled on this demo account.
+            </p>
+          </div>
+        </div>
+      )}
 
       {!isVerified && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 flex items-start gap-3 text-sm text-amber-900">
@@ -252,13 +279,63 @@ export default function SubscriptionPage() {
           </div>
           <div className="flex flex-col sm:items-end gap-1.5">
             <Badge status={isVerified ? 'active' : paymentState === 'PAYMENT_PENDING' ? 'pending' : 'expired'}>
-              {paymentState.replace(/_/g, ' ')}
+              {isVerified
+                ? isDemoPayment
+                  ? 'PAID (Demo Transaction)'
+                  : 'PAID'
+                : paymentState.replace(/_/g, ' ')}
             </Badge>
             <p className="text-xs text-slate-500">
-              Expiry: {sub?.expires_at ? formatDate(sub.expires_at) : isVerified && sub?.product_type === 'one_time_website' ? 'One-time (no expiry)' : 'Pending verified payment'}
+              {isVerified && isOneTime
+                ? 'One-Time Purchase (No Expiry)'
+                : sub?.expires_at
+                ? `Expiry: ${formatDate(sub.expires_at)}`
+                : 'Pending verified payment'}
             </p>
           </div>
         </div>
+
+        {/* Subscription Lifecycle Dates (shown for Subscription plan) */}
+        {!isOneTime && (
+          <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Start Date</p>
+              <p className="font-semibold text-slate-900 mt-0.5">{formatDate(sub?.starts_at || sub?.activated_at)}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Renewal Date</p>
+              <p className="font-semibold text-slate-900 mt-0.5">{formatDate(sub?.expires_at)}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Expiry Date</p>
+              <p className="font-semibold text-slate-900 mt-0.5">{formatDate(sub?.expires_at)}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Billing Status</p>
+              <p className="font-semibold text-emerald-700 mt-0.5 capitalize">
+                {sub?.status === 'active' ? 'Active Subscription' : (sub?.status || 'pending').replace(/_/g, ' ')}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* One-Time Package Lifecycle Note (no monthly/yearly billing or expiry) */}
+        {isOneTime && isVerified && (
+          <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Purchase Date</p>
+              <p className="font-semibold text-slate-900 mt-0.5">{formatDate(sub?.activated_at || sub?.starts_at)}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Billing Cycle</p>
+              <p className="font-semibold text-slate-900 mt-0.5">One-Time Purchase (No Recurring Billing)</p>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <p className="text-[11px] text-slate-500">Subscription Expiry</p>
+              <p className="font-semibold text-emerald-700 mt-0.5">Never (Active)</p>
+            </div>
+          </div>
+        )}
 
         {isVerified && (
           <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
@@ -277,66 +354,104 @@ export default function SubscriptionPage() {
         )}
       </Card>
 
-      {/* Available Plans */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <Card className={`p-5 space-y-3 ${isVerified && !isPro ? 'border-brand-300 bg-brand-50/20' : ''}`}>
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">One-Time Package</h3>
-            {isVerified && !isPro && <Badge status="active">Active</Badge>}
-          </div>
-          <p className="text-2xl font-bold text-slate-900 tabular-nums">
-            {formatINR(pricing.one_time_website_inr)} <span className="text-xs font-normal text-slate-500">one-time</span>
-          </p>
-          <ul className="space-y-1.5 text-xs text-slate-600">
-            <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Pharmacy Details &amp; licence compliance form</li>
-            <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Simple Stock Management with alerts &amp; history</li>
-            <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Static website ZIP &amp; printable QR code</li>
-          </ul>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {data.razorpay_configured && (
-              <Button size="sm" loading={rzpLoading} onClick={() => startRazorpayCheckout('one_time_website')}>
-                <CreditCard className="h-3.5 w-3.5" /> Pay with Razorpay
-              </Button>
-            )}
-            <Button variant="outline" size="sm" onClick={() => setPayForm({ ...payForm, product_type: 'one_time_website' })}>
-              Pay via UPI
-            </Button>
-          </div>
-        </Card>
+      {/* Available Plans (hidden for One-Time demo to keep zero recurring billing noise) */}
+      {!(isOneTime && isVerified && isDemo) && (
+        <div className="grid md:grid-cols-2 gap-4">
+          <Card className={`p-5 space-y-3 ${isVerified && !isPro ? 'border-brand-300 bg-brand-50/20' : ''}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">One-Time Package</h3>
+              {isVerified && !isPro && <Badge status="active">One-Time Package</Badge>}
+            </div>
+            <p className="text-2xl font-bold text-slate-900 tabular-nums">
+              {formatINR(pricing.one_time_website_inr)} <span className="text-xs font-normal text-slate-500">one-time</span>
+            </p>
+            <ul className="space-y-1.5 text-xs text-slate-600">
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Pharmacy Details &amp; licence compliance form</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Simple Stock Management with alerts &amp; history</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Static website ZIP &amp; printable QR code</li>
+            </ul>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {isDemo ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toast.info('Demo mode: real plan downgrade/billing is disabled. Contact support to test plan switches.')}
+                >
+                  {isPro ? 'Downgrade to One-Time (Demo)' : 'Current Plan'}
+                </Button>
+              ) : (
+                <>
+                  {data.razorpay_configured && (
+                    <Button size="sm" loading={rzpLoading} onClick={() => startRazorpayCheckout('one_time_website')}>
+                      <CreditCard className="h-3.5 w-3.5" /> Pay with Razorpay
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => setPayForm({ ...payForm, product_type: 'one_time_website' })}>
+                    {isPro ? 'Downgrade Info' : 'Pay via UPI'}
+                  </Button>
+                </>
+              )}
+            </div>
+          </Card>
 
-        <Card className={`p-5 space-y-3 ${isPro ? 'border-brand-300 bg-brand-50/20' : ''}`}>
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900">Monthly Subscription (Full ERP)</h3>
-            {isPro && <Badge status="active">Active</Badge>}
-          </div>
-          <p className="text-2xl font-bold text-brand-900 tabular-nums">
-            {formatINR(pricing.monthly_subscription_inr)} <span className="text-xs font-normal text-slate-500">/ month</span>
-          </p>
-          <ul className="space-y-1.5 text-xs text-slate-600">
-            <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Everything in One-Time Package</li>
-            <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> GST Billing/POS, Sales, Purchases &amp; Reports</li>
-            <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Managed Website, Suppliers, Customers &amp; 3 Staff</li>
-          </ul>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {data.razorpay_configured && (
-              <Button size="sm" loading={rzpLoading} onClick={() => startRazorpayCheckout('monthly_subscription')}>
-                <CreditCard className="h-3.5 w-3.5" /> Pay with Razorpay
-              </Button>
-            )}
-            <Button variant="outline" size="sm" onClick={() => setPayForm({ ...payForm, product_type: 'monthly_subscription' })}>
-              {isPro ? 'Renew via UPI' : 'Upgrade via UPI'}
-            </Button>
-          </div>
-        </Card>
-      </div>
+          <Card className={`p-5 space-y-3 ${isPro ? 'border-brand-300 bg-brand-50/20' : ''}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Monthly Subscription (Full ERP)</h3>
+              {isPro && <Badge status="active">Active Subscription</Badge>}
+            </div>
+            <p className="text-2xl font-bold text-brand-900 tabular-nums">
+              {formatINR(pricing.monthly_subscription_inr)} <span className="text-xs font-normal text-slate-500">/ month</span>
+            </p>
+            <ul className="space-y-1.5 text-xs text-slate-600">
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Everything in One-Time Package</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> GST Billing/POS, Sales, Purchases &amp; Reports</li>
+              <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-brand-600" /> Managed Website, Suppliers, Customers &amp; 3 Staff</li>
+            </ul>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {isDemo ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast.info('Demo mode: subscription renewal/upgrade payments are simulated only.')}
+                  >
+                    {isPro ? 'Upgrade / Add Branch (Demo)' : 'Upgrade (Demo)'}
+                  </Button>
+                  {isPro && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => toast.info('Demo mode: cancellation is disabled so this demo account remains active for testing.')}
+                    >
+                      Cancel Subscription
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  {data.razorpay_configured && (
+                    <Button size="sm" loading={rzpLoading} onClick={() => startRazorpayCheckout('monthly_subscription')}>
+                      <CreditCard className="h-3.5 w-3.5" /> Pay with Razorpay
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={() => setPayForm({ ...payForm, product_type: 'monthly_subscription' })}>
+                    {isPro ? 'Renew via UPI' : 'Upgrade via UPI'}
+                  </Button>
+                </>
+              )}
+            </div>
+          </Card>
+        </div>
+      )}
 
-      {!data.razorpay_configured && (
+      {!isDemo && !data.razorpay_configured && (
         <p className="text-xs text-slate-500">
           Online Razorpay checkout activates automatically once server credentials (<code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code>) are configured. Manual UPI verification is active below.
         </p>
       )}
 
-      {/* Manual UPI Payment */}
+      {/* Manual UPI Payment (disabled on demo accounts so no real payment is ever triggered) */}
+      {!isDemo && (
       <Card className="p-6 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">Manual UPI Payment &amp; Reference Submission</h2>
@@ -366,6 +481,7 @@ export default function SubscriptionPage() {
           </div>
         </form>
       </Card>
+      )}
 
       {/* Invoices & Receipts */}
       <Card className="overflow-hidden">

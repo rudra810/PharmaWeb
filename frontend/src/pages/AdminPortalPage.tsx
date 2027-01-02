@@ -59,6 +59,7 @@ export default function AdminPortalPage() {
   const [tenants, setTenants] = useState<any[]>([]);
   const [tenantSearch, setTenantSearch] = useState('');
   const [tenantStatusFilter, setTenantStatusFilter] = useState('');
+  const [tenantPlanFilter, setTenantPlanFilter] = useState('');
   const [tenantDetail, setTenantDetail] = useState<any | null>(null);
   const [tenantEditForm, setTenantEditForm] = useState({ name: '', owner_name: '', phone: '', state: '', gstin: '', notes: '', reason: '' });
 
@@ -92,7 +93,7 @@ export default function AdminPortalPage() {
     try {
       const [ov, tn, sb, lc, pm, inv, us, tk, st, lg] = await Promise.all([
         apiRequest(`/admin/overview?days=${d}`),
-        apiRequest(`/admin/tenants?search=${encodeURIComponent(tenantSearch)}&status_filter=${encodeURIComponent(tenantStatusFilter)}`),
+        apiRequest(`/admin/tenants?search=${encodeURIComponent(tenantSearch)}&status_filter=${encodeURIComponent(tenantStatusFilter)}&plan_filter=${encodeURIComponent(tenantPlanFilter)}`),
         apiRequest(`/admin/subscriptions?plan=${encodeURIComponent(subPlanFilter)}&status_filter=${encodeURIComponent(subStatusFilter)}`),
         apiRequest('/admin/licences'),
         apiRequest(`/admin/payments?state=${encodeURIComponent(paymentStateFilter)}`),
@@ -408,6 +409,13 @@ export default function AdminPortalPage() {
                 <Input label="Search pharmacies" placeholder="Name, owner, email, state..." value={tenantSearch} onChange={(e) => setTenantSearch(e.target.value)} />
               </div>
               <div className="w-full sm:w-48">
+                <Select label="Package" value={tenantPlanFilter} onChange={(e) => setTenantPlanFilter(e.target.value)}>
+                  <option value="">All Packages</option>
+                  <option value="one_time_website">One-Time Package</option>
+                  <option value="monthly_subscription">Subscription</option>
+                </Select>
+              </div>
+              <div className="w-full sm:w-44">
                 <Select label="Status" value={tenantStatusFilter} onChange={(e) => setTenantStatusFilter(e.target.value)}>
                   <option value="">All Statuses</option>
                   <option value="active">Active</option>
@@ -424,9 +432,10 @@ export default function AdminPortalPage() {
                   <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                     <tr>
                       <th className="text-left p-4">Pharmacy</th>
-                      <th className="text-left p-4">Owner</th>
-                      <th className="text-left p-4">Subscription</th>
-                      <th className="text-left p-4">Website</th>
+                      <th className="text-left p-4">Owner Details</th>
+                      <th className="text-left p-4">Package</th>
+                      <th className="text-left p-4">Payment</th>
+                      <th className="text-left p-4">Created / Last Login</th>
                       <th className="text-left p-4">Status</th>
                       <th className="text-right p-4">Actions</th>
                     </tr>
@@ -435,22 +444,45 @@ export default function AdminPortalPage() {
                     {tenants.map((t) => (
                       <tr key={t.id}>
                         <td className="p-4">
-                          <div className="font-bold text-brand-950">{t.name}</div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-brand-950">{t.name}</span>
+                            {t.is_demo && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold uppercase tracking-wider">
+                                Demo
+                              </span>
+                            )}
+                          </div>
                           <div className="text-xs text-slate-500">{t.city} {t.state} • {t.licence_count} licence(s)</div>
-                        </td>
-                        <td className="p-4 text-xs"><div>{t.owner_name}</div><div className="text-slate-500">{t.email}</div></td>
-                        <td className="p-4 text-xs">
-                          <Badge status={t.subscription?.payment_state === 'PAYMENT_VERIFIED' ? 'active' : 'pending'}>
-                            {(t.subscription?.payment_state || 'UNPAID').replace(/_/g, ' ')}
-                          </Badge>
-                          <div className="text-slate-500 mt-1">{t.plan_type.replace(/_/g, ' ')}</div>
-                        </td>
-                        <td className="p-4 text-xs">
-                          {t.website_slug ? (
-                            <Link to={`/p/${t.website_slug}`} target="_blank" className="text-brand-700 font-medium inline-flex items-center gap-1 hover:underline">
+                          {t.website_slug && (
+                            <Link to={`/p/${t.website_slug}`} target="_blank" className="text-[11px] text-brand-700 font-medium inline-flex items-center gap-1 hover:underline mt-0.5">
                               /p/{t.website_slug} <ExternalLink className="h-3 w-3" />
                             </Link>
-                          ) : '—'}
+                          )}
+                        </td>
+                        <td className="p-4 text-xs">
+                          <div className="font-medium text-slate-900">{t.owner_name}</div>
+                          <div className="text-slate-500">{t.email}</div>
+                          {t.phone && <div className="text-slate-500">{t.phone}</div>}
+                        </td>
+                        <td className="p-4 text-xs">
+                          {t.plan_type === 'one_time_website' ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                              One-Time Package
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              Subscription
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-4 text-xs">
+                          <Badge status={t.subscription?.payment_state === 'PAYMENT_VERIFIED' ? 'active' : 'pending'}>
+                            {t.payment_status_label || (t.subscription?.payment_state || 'UNPAID').replace(/_/g, ' ')}
+                          </Badge>
+                        </td>
+                        <td className="p-4 text-xs text-slate-600 whitespace-nowrap">
+                          <div><span className="text-slate-400">Created:</span> {formatDate(t.created_at)}</div>
+                          <div className="mt-0.5"><span className="text-slate-400">Last login:</span> {formatDateTime(t.last_login_at)}</div>
                         </td>
                         <td className="p-4"><Badge status={t.status}>{t.status.replace(/_/g, ' ')}</Badge></td>
                         <td className="p-4 text-right space-x-1 whitespace-nowrap">
@@ -609,7 +641,7 @@ export default function AdminPortalPage() {
                               <Button size="sm" variant="danger" onClick={() => reviewPayment(p, 'rejected')}>Reject</Button>
                             </>
                           )}
-                          {p.payment_state === 'PAYMENT_VERIFIED' && (
+                          {p.payment_state === 'PAYMENT_VERIFIED' && p.provider !== 'demo' && (
                             <Button size="sm" variant="danger" onClick={() => { setRefundTarget(p); setRefundReason(''); }}>Refund</Button>
                           )}
                           {p.payment_state === 'PAYMENT_VERIFIED' && p.invoice_status !== 'generated' && (

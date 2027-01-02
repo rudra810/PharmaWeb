@@ -57,6 +57,8 @@ export default function DashboardLayout() {
 
   const isPro = user?.entitlements?.tier === 'pro';
   const hasVerifiedPayment = !!user?.entitlements?.has_verified_payment;
+  const isOneTimePaid = hasVerifiedPayment && !isPro;
+  const isDemo = !!user?.company?.is_demo;
   const features = user?.entitlements?.features || {};
 
   const handleLogout = async () => {
@@ -76,15 +78,28 @@ export default function DashboardLayout() {
       </div>
 
       {user?.branch && (
-        <div className="mx-3 mt-3 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+        <div className="mx-3 mt-3 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
           <p className="text-xs font-semibold text-slate-900 truncate">{user.branch.name}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            {!hasVerifiedPayment
-              ? `Payment Required (${(user?.entitlements?.payment_state || 'UNPAID').replace(/_/g, ' ')})`
-              : isPro
-              ? 'Subscription Plan (Full ERP)'
-              : 'One-Time Package (Basic)'}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {!hasVerifiedPayment ? (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                Payment Required
+              </span>
+            ) : isPro ? (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Active Subscription
+              </span>
+            ) : (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+                One-Time Package
+              </span>
+            )}
+            {isDemo && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-slate-200 text-slate-700">
+                Demo
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -108,7 +123,11 @@ export default function DashboardLayout() {
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <item.icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate">
+                    {item.to === '/dashboard/subscription' && isOneTimePaid
+                      ? 'Package & Payment'
+                      : item.label}
+                  </span>
                 </span>
                 {!unlocked && <Lock className="h-3.5 w-3.5 text-amber-600 shrink-0" />}
               </NavLink>
@@ -159,11 +178,18 @@ export default function DashboardLayout() {
               <span className="truncate">Settings</span>
             </NavLink>
           </div>
+        ) : isOneTimePaid && isDemo ? (
+          <div className="mx-0.5 p-3 rounded-xl border border-teal-200/80 bg-teal-50/40 space-y-1">
+            <p className="text-[11px] font-semibold text-teal-900">One-Time Package Active</p>
+            <p className="text-[11px] text-slate-600 leading-snug">
+              No monthly billing or expiry. Full compliance &amp; stock tools enabled.
+            </p>
+          </div>
         ) : (
           <div className="mx-0.5 p-3 rounded-xl border border-brand-200/80 bg-brand-50/40 space-y-2">
             <p className="text-[11px] font-semibold text-brand-900">Need Billing &amp; ERP?</p>
             <p className="text-[11px] text-slate-600 leading-snug">
-              Unlock GST POS, purchases, reports &amp; staff accounts with the monthly plan.
+              Unlock GST billing, purchases, reports &amp; staff accounts with the subscription plan.
             </p>
             <Link
               to="/dashboard/subscription"

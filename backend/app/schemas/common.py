@@ -113,6 +113,7 @@ class MedicineIn(BaseModel):
 class BatchIn(BaseModel):
     medicine_id: str
     batch_number: str = Field(..., min_length=1, max_length=80)
+    manufacturing_date: date | None = None
     expiry_date: date
     purchase_price: Decimal = Field(default=Decimal("0.00"), ge=0)
     selling_price: Decimal = Field(default=Decimal("0.00"), ge=0)
@@ -130,6 +131,7 @@ class SimpleStockCreateIn(BaseModel):
     composition: str = Field(default="", max_length=260)
     manufacturer: str = Field(default="", max_length=160)
     batch_number: str = Field(..., min_length=1, max_length=80)
+    manufacturing_date: date | None = None
     expiry_date: date
     quantity: int = Field(..., ge=0)
     mrp: Decimal = Field(default=Decimal("0.00"), ge=0)
@@ -145,6 +147,7 @@ class SimpleStockUpdateIn(BaseModel):
     composition: str | None = Field(default=None, max_length=260)
     manufacturer: str | None = Field(default=None, max_length=160)
     batch_number: str | None = Field(default=None, min_length=1, max_length=80)
+    manufacturing_date: date | None = None
     expiry_date: date | None = None
     quantity: int | None = Field(default=None, ge=0)
     mrp: Decimal | None = Field(default=None, ge=0)
